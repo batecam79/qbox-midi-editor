@@ -192,7 +192,7 @@ const TRANSLATIONS = {
     midiInput: "设备输入端口",
     midiOutput: "设备输出端口",
     connectButton: "连接 MIDI 设备",
-    initialStatus: "连接 QBOX V2 并选择对应的 MIDI 输入与输出端口。",
+    initialStatus: "连接 QBOX V2，然后点击连接并授权 MIDI 与 SysEx。",
     assignmentsTitle: "按键映射",
     gpioSummary: "GPIO 5–10 · 每个按键独立配置",
     buttonsRegion: "六个可配置 MIDI 按键",
@@ -230,8 +230,16 @@ const TRANSLATIONS = {
     unnamedPort: "未命名",
     unknownManufacturer: "未知厂商",
     connecting: "正在请求 MIDI 与 SysEx 权限……",
-    connected: "授权成功。请选择同一台 QBOX V2 的设备输入与输出端口。",
-    portsChanged: "MIDI 端口状态已变化，请确认端口后继续。",
+    waitingDevice: "已获得授权，等待 QBOX V2 MIDI 设备。请确认设备已切换至 MIDI 模式。",
+    multipleDevices: "检测到多个 QBOX MIDI 端口，请手动选择同一台设备的输入与输出。",
+    selectBothPorts: "请选择同一台设备的输入与输出端口。",
+    deviceDisconnected: "所选 MIDI 设备已断开，等待重新连接；未保存的编辑会保留。",
+    permissionDenied: "浏览器未允许 MIDI 和 SysEx 访问，请在站点设置中授权后重试。",
+    permissionCheckFailed: "无法自动检查 MIDI 权限，请点击连接：{error}",
+    readingAll: "正在读取全部按键：{number}/6……",
+    readAllSuccess: "设备已连接，已读取全部六个按键。",
+    readAllPreserved: "设备已连接；已保留未保存的编辑。需要覆盖时请点击对应按键的读取。",
+    readAllFailed: "读取按键 {number} 失败：{error} 未更新任何按键，请检查设备后重试连接。",
     reading: "正在读取按键 {number} 的设备配置……",
     saving: "正在保存按键 {number} 的设备配置……",
     readSuccess: "已读取按键 {number} / GPIO{gpio} 的设备配置。",
@@ -264,7 +272,7 @@ const TRANSLATIONS = {
     midiInput: "Device input port",
     midiOutput: "Device output port",
     connectButton: "Connect MIDI device",
-    initialStatus: "Connect QBOX V2, then select its MIDI input and output ports.",
+    initialStatus: "Connect QBOX V2, then click Connect and grant MIDI and SysEx access.",
     assignmentsTitle: "Button assignments",
     gpioSummary: "GPIO 5–10 · Configure each button independently",
     buttonsRegion: "Six configurable MIDI buttons",
@@ -302,8 +310,16 @@ const TRANSLATIONS = {
     unnamedPort: "Unnamed",
     unknownManufacturer: "Unknown manufacturer",
     connecting: "Requesting MIDI and SysEx access…",
-    connected: "Access granted. Select the input and output ports for the same QBOX V2.",
-    portsChanged: "MIDI port state changed. Check the selected ports before continuing.",
+    waitingDevice: "Access granted; waiting for a QBOX V2 MIDI device. Check that the device is in MIDI mode.",
+    multipleDevices: "Multiple QBOX MIDI ports detected. Select the input and output of the same device manually.",
+    selectBothPorts: "Select the input and output ports for the same device.",
+    deviceDisconnected: "The selected MIDI device disconnected. Waiting to reconnect; unsaved edits are preserved.",
+    permissionDenied: "MIDI and SysEx access is denied. Allow it in the site settings and try again.",
+    permissionCheckFailed: "Could not check MIDI permission automatically. Click Connect: {error}",
+    readingAll: "Reading all buttons: {number}/6…",
+    readAllSuccess: "Device connected; all six buttons have been read.",
+    readAllPreserved: "Device connected; unsaved edits were preserved. Use Read on a button to replace its edits.",
+    readAllFailed: "Could not read button {number}: {error}. No buttons were updated; check the device and reconnect.",
     reading: "Reading configuration for button {number}…",
     saving: "Saving configuration for button {number}…",
     readSuccess: "Read configuration for Button {number} / GPIO{gpio}.",
@@ -363,6 +379,11 @@ let access;
 let sequence = 0;
 let pending;
 let busy = false;
+let portSnapshot = "";
+let selectedPair;
+let manualSelection = false;
+let rescanRequested = false;
+const dirtyButtons = new Set();
 let currentLanguage = "zh";
 let currentStatus = {key: "initialStatus", params: {}, state: "idle"};
 
@@ -656,10 +677,12 @@ function request(command, buttonId, config) {
 function fillPorts(select, ports, prompt) {
   const previous = select.value;
   select.replaceChildren(new Option(prompt, ""));
-  for (const port of ports.values()) {
-    if (port.state === "connected") {
-      select.add(new Option(`${port.name || translate("unnamedPort")} · ${port.manufacturer || translate("unknownManufacturer")}`, port.id));
-    }
+  const matches = [...ports.values()].filter(isQboxPort);
+  for (const port of matches) {
+    const duplicates = matches.filter(other => other.name === port.name &&
+      other.manufacturer === port.manufacturer).length > 1;
+    const suffix = duplicates ? ` · ${port.id}` : "";
+    select.add(new Option(`${port.name} · ${port.manufacturer || translate("unknownManufacturer")}${suffix}`, port.id));
   }
   if ([...select.options].some(option => option.value === previous)) select.value = previous;
 }
@@ -667,6 +690,96 @@ function fillPorts(select, ports, prompt) {
 function refreshPorts() {
   fillPorts(inputSelect, access.inputs, translate("inputPrompt"));
   fillPorts(outputSelect, access.outputs, translate("outputPrompt"));
+}
+
+function connectedPortSnapshot() {
+  const ids = ports => [...ports.values()].filter(isQboxPort)
+    .map(port => port.id).sort();
+  return JSON.stringify([ids(access.inputs), ids(access.outputs)]);
+}
+
+function isQboxPort(port) {
+  return port.state === "connected" && /\bqbox\s+v2\b/i.test(port.name || "");
+}
+
+function reconcilePorts() {
+  if (!access) return;
+  if (busy) {
+    rescanRequested = true;
+    return;
+  }
+  const previousInput = inputSelect.value;
+  const previousOutput = outputSelect.value;
+  refreshPorts();
+  if ((previousInput && !inputSelect.value) || (previousOutput && !outputSelect.value)) {
+    inputSelect.value = "";
+    outputSelect.value = "";
+    selectedPair = undefined;
+    manualSelection = false;
+    setStatus("deviceDisconnected", {}, "error");
+  }
+  if (selectedPair && inputSelect.value === selectedPair.input &&
+      outputSelect.value === selectedPair.output) return;
+  if (manualSelection) return;
+
+  const inputs = [...access.inputs.values()].filter(isQboxPort);
+  const outputs = [...access.outputs.values()].filter(isQboxPort);
+  if (inputs.length > 1 || outputs.length > 1) {
+    inputSelect.value = "";
+    outputSelect.value = "";
+    setStatus("multipleDevices", {}, "error");
+  } else if (inputs.length === 1 && outputs.length === 1) {
+    inputSelect.value = inputs[0].id;
+    outputSelect.value = outputs[0].id;
+    synchronizeSelectedPorts();
+  } else if (currentStatus.key !== "deviceDisconnected") {
+    setStatus("waitingDevice");
+  }
+}
+
+function handlePortStateChange() {
+  const snapshot = connectedPortSnapshot();
+  if (snapshot === portSnapshot) return;
+  portSnapshot = snapshot;
+  const input = access.inputs.get(inputSelect.value);
+  const output = access.outputs.get(outputSelect.value);
+  if (pending && (!input || input.state !== "connected" || !output || output.state !== "connected")) {
+    pending.reject(localizedError("portChanged"));
+  }
+  if (selectedPair && (!input || input.state !== "connected" || !output || output.state !== "connected")) {
+    inputSelect.value = "";
+    outputSelect.value = "";
+    selectedPair = undefined;
+    manualSelection = false;
+    setStatus("deviceDisconnected", {}, "error");
+  }
+  reconcilePorts();
+}
+
+function synchronizeSelectedPorts() {
+  if (!inputSelect.value || !outputSelect.value) {
+    setStatus("selectBothPorts");
+    return;
+  }
+  selectedPair = {input: inputSelect.value, output: outputSelect.value};
+  run(async () => {
+    const configs = [];
+    for (const {id} of BUTTONS) {
+      setStatus("readingAll", {number: id + 1});
+      try {
+        configs.push(await request(0x10, id));
+      } catch (error) {
+        throw localizedError("readAllFailed", {number: id + 1, error});
+      }
+    }
+    for (const {id} of BUTTONS) {
+      if (!dirtyButtons.has(id)) {
+        buttonConfigs[id] = configs[id];
+        fillCard(id, configs[id]);
+      }
+    }
+    return dirtyButtons.size > 0;
+  }, preserved => ({key: preserved ? "readAllPreserved" : "readAllSuccess"}));
 }
 
 function setBusy(value) {
@@ -725,11 +838,16 @@ async function run(action, successMessage) {
     setStatus("operationFailed", {error}, "error");
   } finally {
     setBusy(false);
+    if (rescanRequested) {
+      rescanRequested = false;
+      reconcilePorts();
+    }
   }
 }
 
 buttonGrid.addEventListener("change", event => {
   const card = event.target.closest(".card");
+  if (card && event.target.matches("[data-field]")) dirtyButtons.add(Number(card.dataset.button));
   if (card && event.target.matches('[data-field="type"]')) {
     updateCardType(card);
     buttonConfigs[Number(card.dataset.button)] = readCard(Number(card.dataset.button));
@@ -739,6 +857,7 @@ buttonGrid.addEventListener("change", event => {
 
 buttonGrid.addEventListener("input", event => {
   const card = event.target.closest(".card");
+  if (card && event.target.matches("[data-field]")) dirtyButtons.add(Number(card.dataset.button));
   if (card && event.target.matches('[data-field="cc.controller"]')) updateCCWarning(card);
 });
 
@@ -753,6 +872,7 @@ buttonGrid.addEventListener("click", event => {
       const config = await request(0x10, id);
       buttonConfigs[id] = config;
       fillCard(id, config);
+      dirtyButtons.delete(id);
       return config;
     }, () => ({key: "readSuccess", params: {number: id + 1, gpio: id + 5}}));
   } else {
@@ -763,25 +883,46 @@ buttonGrid.addEventListener("click", event => {
       const saved = await request(0x11, id, config);
       buttonConfigs[id] = saved;
       fillCard(id, saved);
+      dirtyButtons.delete(id);
       return saved;
     }, () => ({key: "saveSuccess", params: {number: id + 1, gpio: id + 5}}));
   }
 });
 
-connectButton.addEventListener("click", () => run(async () => {
-  setStatus("connecting");
-  if (!navigator.requestMIDIAccess) {
-    throw localizedError("browserUnsupported");
+async function connectMidi() {
+  if (busy) return;
+  await run(async () => {
+    setStatus("connecting");
+    if (!navigator.requestMIDIAccess) throw localizedError("browserUnsupported");
+    if (!access) {
+      access = await navigator.requestMIDIAccess({sysex: true});
+      access.onstatechange = handlePortStateChange;
+      portSnapshot = connectedPortSnapshot();
+      refreshPorts();
+    }
+  });
+  if (!access || busy) return;
+  if (inputSelect.value && outputSelect.value) {
+    synchronizeSelectedPorts();
+  } else {
+    manualSelection = false;
+    reconcilePorts();
   }
-  access = await navigator.requestMIDIAccess({sysex: true});
-  access.onstatechange = () => {
-    if (pending) pending.reject(localizedError("portChanged"));
-    refreshPorts();
-    setStatus("portsChanged");
-  };
-  refreshPorts();
-  return access;
-}, () => ({key: "connected"})));
+}
+
+for (const select of [inputSelect, outputSelect]) {
+  select.addEventListener("change", () => {
+    if (selectedPair) {
+      const other = select === inputSelect ? outputSelect : inputSelect;
+      other.value = "";
+      selectedPair = undefined;
+    }
+    manualSelection = true;
+    synchronizeSelectedPorts();
+  });
+}
+
+connectButton.addEventListener("click", connectMidi);
 
 function setLanguageMenuOpen(open) {
   languageOptions.hidden = !open;
@@ -820,6 +961,14 @@ languageOption.addEventListener("click", () => {
 renderButtons();
 for (const {id} of BUTTONS) fillCard(id, buttonConfigs[id]);
 translatePage();
+if (navigator.permissions?.query) {
+  navigator.permissions.query({name: "midi", sysex: true}).then(permission => {
+    if (permission.state === "granted" && !access && !busy) connectMidi();
+    else if (permission.state === "denied" && !access && !busy) setStatus("permissionDenied", {}, "error");
+  }).catch(error => {
+    if (!access && !busy) setStatus("permissionCheckFailed", {error}, "error");
+  });
+}
 </script>
 </body>
 </html>
