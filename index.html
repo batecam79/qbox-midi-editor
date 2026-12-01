@@ -62,11 +62,7 @@
     .shell { max-width: 1180px; margin: 0 auto; padding: 48px 24px 64px; }
     .topbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 36px; }
     .brand { display: flex; align-items: center; gap: 14px; }
-    .brand-mark {
-      display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px;
-      color: #071510; background: linear-gradient(140deg, #9cf2d5, #44cba6);
-      font-weight: 900; letter-spacing: -.08em; box-shadow: 0 8px 26px #42cba533;
-    }
+    .brand-mark { display: block; width: 70px; height: auto; }
     .eyebrow { color: var(--accent); text-transform: uppercase; letter-spacing: .16em; font-size: .72rem; font-weight: 800; }
     h1 { margin: 1px 0 0; font-size: 1.18rem; letter-spacing: .02em; }
     .language-menu { position: relative; z-index: 1; }
@@ -116,6 +112,8 @@
     .params[hidden] { display: grid; visibility: hidden; }
     .params .field-label { color: var(--muted); font-size: .75rem; }
     .params input, .params select { display: block; width: 100%; min-width: 0; margin-top: 5px; padding: 9px 10px; }
+    .params input[readonly] { opacity: .55; }
+    .cc-warning { margin: 0; color: #f0c77b; font-size: .75rem; }
     .wide { grid-column: 1 / -1; }
     .card-actions { grid-area: actions; display: flex; gap: 9px; margin-top: 15px; }
     .card-actions button { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 7px 12px; font-size: .84rem; }
@@ -141,7 +139,7 @@
 <main class="shell">
   <header class="topbar">
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true">Q</div>
+      <img class="brand-mark" src="logo.png" alt="QBOX">
       <div><div class="eyebrow" data-i18n="eyebrow">QBOX Series</div><h1 data-i18n="editorTitle">QBOX V2 MIDI Editor</h1></div>
     </div>
     <div class="language-menu" id="language-menu">
@@ -215,11 +213,16 @@ const TRANSLATIONS = {
     commandFormat: "Command Format（0–127）",
     mscCommand: "MSC 命令",
     cue: "Cue（可选 · 最多 32 个 ASCII 字符）",
+    cueInactive: "Cue 已保留；此命令不会发送 Cue",
     cuePlaceholder: "例如：1.2.3",
+    ccModeWarning: "{controller} 是通道模式消息，可能影响整个通道；不建议用于普通控制。",
+    ccParameterWarning: "{controller} 用于数据输入或 RPN/NRPN 参数选择，可能改变设备参数。",
+    ccLsbWarning: "{controller} 可作为另一控制器的低位字节（LSB），可能与其关联使用。",
+    ccAssignedWarning: "{controller} 有常见或特定用途，可能与设备功能冲突。请确认接收设备的映射。",
     read: "读取",
     save: "保存到设备",
     connectionTipsTitle: "连接提示：",
-    connectionTips: "需要支持 Web MIDI 与 SysEx 的 Chromium 浏览器，并允许本页面访问 MIDI。若 DAW 正占用设备端口，请先关闭或释放该端口。MSC Cue 为最多 32 个可打印 ASCII 字符的可选字段。固件在线检测与升级暂不包含在本版本中。",
+    connectionTips: "需要支持 Web MIDI 与 SysEx 的 Chromium 浏览器，并允许本页面访问 MIDI。若 DAW 正占用设备端口，请先关闭或释放该端口。MSC 新增命令需要新版固件；ALL_OFF 会关闭目标设备的所有功能和输出，请勿在正式演出中测试。固件在线检测与升级暂不包含在本版本中。",
     footerLeft: "QBOX V2 · MIDI 配置",
     footerRight: "本页面仅通过 USB-MIDI 与设备通信",
     inputPrompt: "选择设备输入端口",
@@ -282,11 +285,16 @@ const TRANSLATIONS = {
     commandFormat: "Command Format (0–127)",
     mscCommand: "MSC command",
     cue: "Cue (optional · max 32 ASCII characters)",
+    cueInactive: "Cue retained; this command does not send it",
     cuePlaceholder: "e.g. 1.2.3",
+    ccModeWarning: "{controller} is a channel mode message and may affect the whole channel; avoid using it as a general control.",
+    ccParameterWarning: "{controller} is used for data entry or RPN/NRPN selection and may change device parameters.",
+    ccLsbWarning: "{controller} can be the low byte (LSB) of another controller and may be linked to it.",
+    ccAssignedWarning: "{controller} has common or specific uses and may conflict with device functions. Check the receiver's mapping.",
     read: "Read",
     save: "Save to device",
     connectionTipsTitle: "Connection tips: ",
-    connectionTips: "Use a Chromium browser with Web MIDI and SysEx support, and grant this page MIDI access. If a DAW is using the device port, close it or release the port first. MSC Cue is optional and accepts up to 32 printable ASCII characters. Online firmware detection and updates are not included in this version.",
+    connectionTips: "Use a Chromium browser with Web MIDI and SysEx support, and grant this page MIDI access. If a DAW is using the device port, close it or release the port first. The new MSC commands require updated firmware; ALL_OFF turns off all functions and outputs on the target device, so do not test it during a live show. Online firmware detection and updates are not included in this version.",
     footerLeft: "QBOX V2 · MIDI Configuration",
     footerRight: "This page communicates with the device over USB-MIDI only",
     inputPrompt: "Select device input port",
@@ -317,6 +325,22 @@ const TRANSLATIONS = {
 };
 const BUTTONS = Array.from({length: 6}, (_, id) => ({id, gpio: id + 5}));
 const ACTION_KEYS = ["actionNote", "actionCC", "actionProgram", "actionMSC"];
+const CC_NAMES = {
+  zh: {
+    0: "音色库选择 MSB", 1: "调制轮", 2: "呼吸控制", 7: "音量", 10: "声像",
+    11: "表情", 32: "音色库选择 LSB", 64: "延音踏板", 65: "滑音", 71: "共振", 74: "滤波截止频率",
+    96: "数据递增", 97: "数据递减", 98: "NRPN LSB", 99: "NRPN MSB", 100: "RPN LSB", 101: "RPN MSB",
+    120: "所有声音关闭", 121: "重置控制器", 122: "本地控制", 123: "所有音符关闭",
+    124: "关闭 Omni 模式", 125: "开启 Omni 模式", 126: "单音模式", 127: "复音模式",
+  },
+  en: {
+    0: "Bank Select MSB", 1: "Modulation Wheel", 2: "Breath Control", 7: "Volume", 10: "Pan",
+    11: "Expression", 32: "Bank Select LSB", 64: "Sustain Pedal", 65: "Portamento", 71: "Resonance", 74: "Filter Cutoff",
+    96: "Data Increment", 97: "Data Decrement", 98: "NRPN LSB", 99: "NRPN MSB", 100: "RPN LSB", 101: "RPN MSB",
+    120: "All Sound Off", 121: "Reset All Controllers", 122: "Local Control", 123: "All Notes Off",
+    124: "Omni Mode Off", 125: "Omni Mode On", 126: "Mono Mode", 127: "Poly Mode",
+  },
+};
 const DEFAULT_MSC_COMMANDS = [1, 1, 1, 1, 2, 3];
 const buttonConfigs = BUTTONS.map(({id}) => ({
   type: id < 3 ? id : 3,
@@ -394,6 +418,7 @@ function renderButtons() {
         ${makeNumberField("cc.channel", "midiChannel", 1, 16, 1)}
         ${makeNumberField("cc.controller", "controller", 0, 127, 1)}
         ${makeNumberField("cc.value", "pressValue", 0, 127, 127)}
+        <p class="cc-warning wide" role="status" aria-live="polite" hidden></p>
       </div>
       <div class="params" data-params="2" hidden>
         ${makeNumberField("program.channel", "midiChannel", 1, 16, 1)}
@@ -405,6 +430,7 @@ function renderButtons() {
         <label class="field-label"><span data-i18n="mscCommand">${translate("mscCommand")}</span>
           <select data-field="msc.command">
             <option value="1">GO</option><option value="2">STOP</option><option value="3">RESUME</option>
+            <option value="8">ALL_OFF</option><option value="17">STANDBY_+</option><option value="18">STANDBY_-</option>
           </select>
         </label>
         <label class="field-label wide"><span data-i18n="cue">${translate("cue")}</span>
@@ -443,6 +469,36 @@ function fillCard(id, config) {
   setField(card, "msc.command", config.msc.command);
   setField(card, "msc.cue", config.msc.cue);
   updateCardType(card);
+  updateCCWarning(card);
+  updateMscCue(card);
+}
+
+function updateCCWarning(card) {
+  const field = card.querySelector('[data-field="cc.controller"]');
+  const warning = card.querySelector(".cc-warning");
+  const number = Number(field.value);
+  const valid = field.value !== "" && Number.isInteger(number) && number >= 0 && number <= 127;
+  const safe = number === 3 || number === 9 || (number >= 14 && number <= 15) ||
+    (number >= 22 && number <= 31) || (number >= 85 && number <= 90) ||
+    (number >= 102 && number <= 119);
+  warning.hidden = !valid || safe;
+  if (!warning.hidden) {
+    const key = number >= 120 ? "ccModeWarning" :
+      number >= 96 && number <= 101 ? "ccParameterWarning" :
+      number >= 32 && number <= 63 ? "ccLsbWarning" : "ccAssignedWarning";
+    const name = CC_NAMES[currentLanguage][number];
+    const controller = `CC ${number}${name ? ` (${name})` : ""}`;
+    warning.textContent = translate(key, {controller});
+  } else {
+    warning.textContent = "";
+  }
+}
+
+function updateMscCue(card) {
+  const command = Number(card.querySelector('[data-field="msc.command"]').value);
+  const cue = card.querySelector('[data-field="msc.cue"]');
+  cue.readOnly = command > 3;
+  cue.closest("label").querySelector("span").textContent = translate(cue.readOnly ? "cueInactive" : "cue");
 }
 
 function updateCardType(card) {
@@ -491,7 +547,7 @@ function validateConfig(config) {
       !inRange(config.cc.value, 0, 127) ||
       !inRange(config.program.channel, 0, 15) || !inRange(config.program.program, 0, 127) ||
       !inRange(config.msc.deviceId, 0, 127) || !inRange(config.msc.commandFormat, 0, 127) ||
-      ![1, 2, 3].includes(config.msc.command) || config.msc.cue.length > 32 ||
+      ![1, 2, 3, 8, 17, 18].includes(config.msc.command) || config.msc.cue.length > 32 ||
       !/^[\x20-\x7e]*$/.test(config.msc.cue)) {
     throw localizedError("invalidConfig");
   }
@@ -649,6 +705,10 @@ function translatePage() {
   languageButton.textContent = translate(currentLanguage === "zh" ? "switchToChinese" : "switchToEnglish");
   languageOption.textContent = translate(currentLanguage === "zh" ? "switchToEnglish" : "switchToChinese");
   languageOption.lang = currentLanguage === "zh" ? "en" : "zh-CN";
+  buttonGrid.querySelectorAll(".card").forEach(card => {
+    updateCCWarning(card);
+    updateMscCue(card);
+  });
   setStatus(currentStatus.key, currentStatus.params, currentStatus.state);
 }
 
@@ -674,6 +734,12 @@ buttonGrid.addEventListener("change", event => {
     updateCardType(card);
     buttonConfigs[Number(card.dataset.button)] = readCard(Number(card.dataset.button));
   }
+  if (card && event.target.matches('[data-field="msc.command"]')) updateMscCue(card);
+});
+
+buttonGrid.addEventListener("input", event => {
+  const card = event.target.closest(".card");
+  if (card && event.target.matches('[data-field="cc.controller"]')) updateCCWarning(card);
 });
 
 buttonGrid.addEventListener("click", event => {
