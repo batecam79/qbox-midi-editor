@@ -202,7 +202,7 @@ const TRANSLATIONS = {
     actionNote: "Note",
     actionCC: "Control Change",
     actionProgram: "Program Change",
-    actionMSC: "MSC",
+    actionMSC: "MIDI Show Control",
     midiChannel: "MIDI 通道（1–16）",
     noteNumber: "音符（0–127）",
     velocity: "力度（1–127）",
@@ -210,7 +210,6 @@ const TRANSLATIONS = {
     pressValue: "按下时的值（0–127）",
     programNumber: "Program 编号（0–127）",
     deviceId: "Device ID（0–127）",
-    commandFormat: "Command Format（0–127）",
     mscCommand: "MSC 命令",
     cue: "Cue（可选 · 最多 32 个 ASCII 字符）",
     cueInactive: "Cue 已保留；此命令不会发送 Cue",
@@ -282,7 +281,7 @@ const TRANSLATIONS = {
     actionNote: "Note",
     actionCC: "Control Change",
     actionProgram: "Program Change",
-    actionMSC: "MSC",
+    actionMSC: "MIDI Show Control",
     midiChannel: "MIDI Channel (1–16)",
     noteNumber: "Note (0–127)",
     velocity: "Velocity (1–127)",
@@ -290,7 +289,6 @@ const TRANSLATIONS = {
     pressValue: "Press value (0–127)",
     programNumber: "Program (0–127)",
     deviceId: "Device ID (0–127)",
-    commandFormat: "Command Format (0–127)",
     mscCommand: "MSC command",
     cue: "Cue (optional · max 32 ASCII characters)",
     cueInactive: "Cue retained; this command does not send it",
@@ -447,7 +445,6 @@ function renderButtons() {
       </div>
       <div class="params" data-params="3" hidden>
         ${makeNumberField("msc.deviceId", "deviceId", 0, 127, 0)}
-        ${makeNumberField("msc.commandFormat", "commandFormat", 0, 127, 1)}
         <label class="field-label"><span data-i18n="mscCommand">${translate("mscCommand")}</span>
           <select data-field="msc.command">
             <option value="1">GO</option><option value="2">STOP</option><option value="3">RESUME</option>
@@ -486,7 +483,6 @@ function fillCard(id, config) {
   setField(card, "program.channel", config.program.channel + 1);
   setField(card, "program.program", config.program.program);
   setField(card, "msc.deviceId", config.msc.deviceId);
-  setField(card, "msc.commandFormat", config.msc.commandFormat);
   setField(card, "msc.command", config.msc.command);
   setField(card, "msc.cue", config.msc.cue);
   updateCardType(card);
@@ -552,7 +548,7 @@ function readCard(id) {
     },
     msc: {
       deviceId: Number(value("msc.deviceId")),
-      commandFormat: Number(value("msc.commandFormat")),
+      commandFormat: buttonConfigs[id].msc.commandFormat,
       command: Number(value("msc.command")),
       cue: value("msc.cue"),
     },
@@ -776,6 +772,8 @@ function synchronizeSelectedPorts() {
       if (!dirtyButtons.has(id)) {
         buttonConfigs[id] = configs[id];
         fillCard(id, configs[id]);
+      } else {
+        buttonConfigs[id].msc.commandFormat = configs[id].msc.commandFormat;
       }
     }
     return dirtyButtons.size > 0;
