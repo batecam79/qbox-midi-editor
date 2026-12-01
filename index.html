@@ -24,10 +24,27 @@
       margin: 0;
       min-width: 320px;
       min-height: 100vh;
+      background: #090d16;
+      isolation: isolate;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
       background:
-        radial-gradient(ellipse at 16% -10%, #123a3a 0, transparent 34rem),
-        radial-gradient(ellipse at 100% 0, #182544 0, transparent 38rem),
-        #090d16;
+        radial-gradient(ellipse at 20% 20%, #123a3a 0, transparent 45%),
+        radial-gradient(ellipse at 80% 30%, #182544 0, transparent 45%);
+      background-size: 150% 150%;
+      animation: background-flow 28s ease-in-out infinite alternate;
+    }
+    @keyframes background-flow {
+      from { background-position: 0% 0%, 100% 0%; }
+      to { background-position: 80% 70%, 20% 80%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      body::before { animation: none; }
     }
     button, input, select { font: inherit; }
     button, select, input {
@@ -52,9 +69,13 @@
     }
     .eyebrow { color: var(--accent); text-transform: uppercase; letter-spacing: .16em; font-size: .72rem; font-weight: 800; }
     h1 { margin: 1px 0 0; font-size: 1.18rem; letter-spacing: .02em; }
-    .version { border: 1px solid var(--border); border-radius: 999px; padding: 6px 11px; color: var(--muted); font-size: .78rem; }
-    .top-actions { display: flex; align-items: center; gap: 9px; }
-    .language { padding: 7px 11px; color: var(--accent); background: #111b29; font-size: .8rem; font-weight: 750; }
+    .language-menu { position: relative; z-index: 1; }
+    .language { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 110px; padding: 7px 11px; color: var(--accent); background: #111b29; font-size: .8rem; font-weight: 750; }
+    .language::after { content: "▾"; }
+    .language-options { position: absolute; top: 100%; right: 0; width: 100%; padding-top: 4px; }
+    .language-options[hidden] { display: none; }
+    .language-option { width: 100%; padding: 8px 11px; text-align: left; color: #e8edf7; background: #172235; font-size: .8rem; }
+    .language-option:hover, .language-option:focus-visible { background: #25364c; }
     .intro { margin-bottom: 26px; }
     .intro h2 { margin: 0 0 8px; font-size: clamp(1.7rem, 3vw, 2.45rem); letter-spacing: -.045em; }
     .intro p { max-width: 720px; margin: 0; color: var(--muted); }
@@ -82,22 +103,22 @@
     .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin: 0 0 13px; }
     .section-heading h3 { margin: 0; font-size: 1rem; }
     .section-heading span { color: var(--muted); font-size: .8rem; }
-    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .card { min-width: 0; padding: 17px; border: 1px solid var(--border); border-radius: 15px; background: linear-gradient(145deg, #121b2a, #101725); }
-    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 14px; }
+    .card { display: grid; grid-template-areas: "head" "params" "actions"; grid-template-rows: auto 1fr auto; min-width: 0; padding: 17px; border: 1px solid var(--border); border-radius: 15px; background: linear-gradient(145deg, #121b2a, #101725); }
+    .card-head { grid-area: head; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
     .button-name { display: flex; align-items: center; gap: 10px; }
     .button-number { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #335347; border-radius: 10px; color: var(--accent); background: #11251f; font-weight: 800; }
     .button-name strong { display: block; font-size: .96rem; }
     .button-name small { color: var(--muted); font-size: .76rem; }
-    .type-select { width: min(48%, 190px); padding: 8px 10px; }
-    .params { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
-    .params[hidden] { display: none; }
+    .type-label { flex: none; width: 208px; max-width: 100%; }
+    .type-select { display: block; width: 100%; padding: 8px 10px; }
+    .params { grid-area: params; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 11px; }
+    .params[hidden] { display: grid; visibility: hidden; }
     .params .field-label { color: var(--muted); font-size: .75rem; }
     .params input, .params select { display: block; width: 100%; min-width: 0; margin-top: 5px; padding: 9px 10px; }
     .wide { grid-column: 1 / -1; }
-    .card-actions { display: flex; gap: 9px; margin-top: 15px; }
-    .card-actions button { min-height: 38px; padding: 7px 12px; font-size: .84rem; }
-    .card-actions .primary { flex: 1; }
+    .card-actions { grid-area: actions; display: flex; gap: 9px; margin-top: 15px; }
+    .card-actions button { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 7px 12px; font-size: .84rem; }
     .note { margin: 22px 0 0; color: var(--muted); font-size: .8rem; }
     .note strong { color: #c1ccdf; }
     footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; color: #68768e; font-size: .75rem; }
@@ -111,7 +132,6 @@
     @media (max-width: 420px) {
       .card { padding: 14px; }
       .card-head { align-items: flex-start; flex-direction: column; }
-      .type-select { width: 100%; }
       .params { gap: 9px; }
       footer { flex-direction: column; }
     }
@@ -124,9 +144,11 @@
       <div class="brand-mark" aria-hidden="true">Q</div>
       <div><div class="eyebrow" data-i18n="eyebrow">QBOX Series</div><h1 data-i18n="editorTitle">QBOX V2 MIDI Editor</h1></div>
     </div>
-    <div class="top-actions">
-      <button class="language" id="language" type="button" aria-label="Switch language" data-i18n-aria-label="languageSwitch">English</button>
-      <span class="version" data-i18n="badge">USB MIDI · 6 BUTTONS</span>
+    <div class="language-menu" id="language-menu">
+      <button class="language" id="language" type="button" aria-label="切换网页语言" data-i18n-aria-label="languageSwitch" aria-expanded="false" aria-controls="language-options">中文</button>
+      <div class="language-options" id="language-options" hidden>
+        <button class="language-option" id="language-option" type="button" lang="en">English</button>
+      </div>
     </div>
   </header>
 
@@ -162,7 +184,6 @@ const TRANSLATIONS = {
     title: "QBOX V2 — MIDI 编辑器",
     eyebrow: "QBOX Series",
     editorTitle: "QBOX V2 MIDI 编辑器",
-    badge: "USB MIDI · 6 按键",
     switchToEnglish: "English",
     switchToChinese: "中文",
     languageSwitch: "切换网页语言",
@@ -230,7 +251,6 @@ const TRANSLATIONS = {
     title: "QBOX V2 — MIDI Editor",
     eyebrow: "QBOX Series",
     editorTitle: "QBOX V2 MIDI Editor",
-    badge: "USB MIDI · 6 BUTTONS",
     switchToEnglish: "English",
     switchToChinese: "中文",
     languageSwitch: "Switch page language",
@@ -308,6 +328,9 @@ const buttonConfigs = BUTTONS.map(({id}) => ({
 
 const connectButton = document.querySelector("#connect");
 const languageButton = document.querySelector("#language");
+const languageMenu = document.querySelector("#language-menu");
+const languageOptions = document.querySelector("#language-options");
+const languageOption = document.querySelector("#language-option");
 const inputSelect = document.querySelector("#input");
 const outputSelect = document.querySelector("#output");
 const statusElement = document.querySelector("#status");
@@ -356,7 +379,7 @@ function renderButtons() {
         <div class="button-name"><span class="button-number">${String(id + 1).padStart(2, "0")}</span>
           <div><strong data-i18n="buttonName" data-number="${id + 1}">${translate("buttonName", {number: id + 1})}</strong><small>GPIO${gpio}</small></div>
         </div>
-        <label class="field-label"><span data-i18n="messageType">${translate("messageType")}</span>
+        <label class="field-label type-label"><span data-i18n="messageType">${translate("messageType")}</span>
           <select class="type-select" data-field="type" data-i18n-aria-label="buttonType" data-number="${id + 1}" aria-label="${translate("buttonType", {number: id + 1})}">
             ${ACTION_KEYS.map((key, type) => `<option value="${type}" data-i18n="${key}">${translate(key)}</option>`).join("")}
           </select>
@@ -426,6 +449,8 @@ function updateCardType(card) {
   const type = Number(card.querySelector('[data-field="type"]').value);
   for (const section of card.querySelectorAll("[data-params]")) {
     section.hidden = Number(section.dataset.params) !== type;
+    section.inert = section.hidden;
+    section.setAttribute("aria-hidden", String(section.hidden));
   }
 }
 
@@ -592,6 +617,8 @@ function setBusy(value) {
   busy = value;
   connectButton.disabled = value;
   languageButton.disabled = value;
+  languageOption.disabled = value;
+  if (value) setLanguageMenuOpen(false);
   inputSelect.disabled = value;
   outputSelect.disabled = value;
   buttonGrid.querySelectorAll("button, select, input").forEach(control => {
@@ -619,7 +646,9 @@ function translatePage() {
     if (inputSelect.options.length) inputSelect.options[0].textContent = translate("initialPortPrompt");
     if (outputSelect.options.length) outputSelect.options[0].textContent = translate("initialPortPrompt");
   }
-  languageButton.textContent = translate(currentLanguage === "zh" ? "switchToEnglish" : "switchToChinese");
+  languageButton.textContent = translate(currentLanguage === "zh" ? "switchToChinese" : "switchToEnglish");
+  languageOption.textContent = translate(currentLanguage === "zh" ? "switchToEnglish" : "switchToChinese");
+  languageOption.lang = currentLanguage === "zh" ? "en" : "zh-CN";
   setStatus(currentStatus.key, currentStatus.params, currentStatus.state);
 }
 
@@ -688,9 +717,38 @@ connectButton.addEventListener("click", () => run(async () => {
   return access;
 }, () => ({key: "connected"})));
 
+function setLanguageMenuOpen(open) {
+  languageOptions.hidden = !open;
+  languageButton.setAttribute("aria-expanded", String(open));
+}
+
+languageMenu.addEventListener("pointerenter", event => {
+  if (event.pointerType === "mouse" && !busy) setLanguageMenuOpen(true);
+});
+languageMenu.addEventListener("pointerleave", event => {
+  if (event.pointerType === "mouse" && !languageMenu.contains(document.activeElement)) {
+    setLanguageMenuOpen(false);
+  }
+});
+languageMenu.addEventListener("focusout", event => {
+  if (!languageMenu.contains(event.relatedTarget) && !languageMenu.matches(":hover")) {
+    setLanguageMenuOpen(false);
+  }
+});
+languageMenu.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    setLanguageMenuOpen(false);
+    languageButton.focus();
+  }
+});
 languageButton.addEventListener("click", () => {
+  setLanguageMenuOpen(languageOptions.hidden);
+});
+languageOption.addEventListener("click", () => {
   currentLanguage = currentLanguage === "zh" ? "en" : "zh";
   translatePage();
+  setLanguageMenuOpen(false);
+  languageButton.focus();
 });
 
 renderButtons();
