@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QBOX V2 MIDI 配置测试</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; background: #f3f5f9; color: #172238; margin: 0; }
+    main { max-width: 680px; margin: 3rem auto; padding: 0 1rem; }
+    section { background: white; border-radius: 12px; padding: 1.5rem; box-shadow: 0 3px 18px #17223812; }
+    h1 { margin-top: 0; }
+    label { display: block; margin: 1rem 0; font-weight: 600; }
+    label[hidden] { display: none; }
+    input, select { box-sizing: border-box; display: block; width: 100%; padding: .6rem; margin-top: .3rem; font: inherit; }
+    button { font: inherit; padding: .6rem 1rem; margin: .25rem .4rem .25rem 0; cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    #status { padding: .8rem; background: #edf2fb; border-radius: 6px; overflow-wrap: anywhere; }
+    .hint { color: #4a5870; }
+  </style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>QBOX V2 MIDI 配置测试</h1>
+    <p class="hint">保持设备处于 USB-MIDI 模式。此页面可直接从本地 HTML 文件打开，无需 USB-NCM、HTTP 服务器或联网。可分别配置 GPIO5 Note、GPIO6 CC 和 GPIO7 Program Change；GPIO8～10 的 MSC 测试消息保持固定。</p>
+    <button id="connect" type="button">授权并查找 MIDI 端口</button>
+    <label>设备发往电脑的输入端口
+      <select id="input"><option value="">请选择输入端口</option></select>
+    </label>
+    <label>电脑发往设备的输出端口
+      <select id="output"><option value="">请选择输出端口</option></select>
+    </label>
+    <label>要配置的测试输入
+      <select id="mapping">
+        <option value="0">GPIO5 — Note On/Off</option>
+        <option value="1">GPIO6 — Control Change</option>
+        <option value="2">GPIO7 — Program Change</option>
+      </select>
+    </label>
+    <p class="hint">请选择同一台 QBOX V2 的输入和输出端口。保存时请释放所选 GPIO 按键。</p>
+    <button id="read" type="button" disabled>读取设备配置</button>
+    <form id="form">
+      <label>MIDI 通道（1–16）
+        <input id="channel" type="number" min="1" max="16" step="1" required>
+      </label>
+      <label id="data1-label" for="data1">音符编号（0–127）
+        <input id="data1" type="number" min="0" max="127" step="1" required>
+      </label>
+      <label id="data2-label" for="data2">Note On 力度（1–127）
+        <input id="data2" type="number" min="1" max="127" step="1" required>
+      </label>
+      <button id="save" type="submit" disabled>保存到设备</button>
+    </form>
+    <p id="status" role="status" aria-live="polite">请先授权 MIDI 和 SysEx 访问。</p>
+  </section>
+</main>
+<script>
+"use strict";
+const connectButton = document.querySelector("#connect");
+const inputSelect = document.querySelector("#input");
+const outputSelect = document.querySelector("#output");
+const mappingSelect = document.querySelector("#mapping");
+const readButton = document.querySelector("#read");
+const saveButton = document.querySelector("#save");
+const statusElement = document.querySelector("#status");
+const channelField = document.querySelector("#channel");
+const data1Field = document.querySelector("#data1");
+const data2Field = document.querySelector("#data2");
+const data1Label = document.querySelector("#data1-label");
+const data2Label = document.querySelector("#data2-label");
+let access;
+let sequence = 0;
+let pending;
+
+const mappings = [
+  {name: "GPIO5 Note", data1Label: "音符编号（0–127）", data2Label: "Note On 力度（1–127）", data2Min: 1},
+  {name: "GPIO6 CC", data1Label: "控制器编号（0–127）", data2Label: "按下时 CC 值（0–127）", data2Min: 0},
+  {name: "GPIO7 Program Change", data1Label: "Program 编号（0–127）", data2Label: null, data2Min: 0},
+];
+
+function status(text) {
+  statusElement.textContent = text;
+}
+
+function setBusy(busy) {
+  connectButton.disabled = busy;
+  inputSelect.disabled = busy;
+  outputSelect.disabled = busy;
+  mappingSelect.disabled = busy;
+  readButton.disabled = busy || !access;
+  saveButton.disabled = busy || !access;
+}
+
+function updateFields() {
+  const mapping = mappings[Number(mappingSelect.value)];
+  data1Label.firstChild.textContent = mapping.data1Label;
+  data2Label.hidden = mapping.data2Label === null;
+  if (mapping.data2Label !== null) data2Label.firstChild.textContent = mapping.data2Label;
+  data2Field.min = mapping.data2Min;
+  data2Field.required = mapping.data2Label !== null;
+}
+
+function fillPorts(select, ports, prompt) {
+  const previous = select.value;
+  select.replaceChildren(new Option(prompt, ""));
+  for (const port of ports.values()) {
+    if (port.state === "connected") {
+      select.add(new Option(`${port.name || "未命名"}（${port.manufacturer || "未知厂商"}）`, port.id));
+    }
+  }
+  if ([...select.options].some(option => option.value === previous)) select.value = previous;
+}
+
+function refreshPorts() {
+  fillPorts(inputSelect, access.inputs, "请选择输入端口");
+  fillPorts(outputSelect, access.outputs, "请选择输出端口");
+}
+
+function checksum(bytes) {
+  return (-bytes.reduce((sum, byte) => sum + byte, 0)) & 0x7f;
+}
+
+function receiveMessage(event) {
+  const data = [...event.data];
+  if (!pending || data.length < 7 ||
+      data[0] !== 0xf0 || data[1] !== 0x7d || data[2] !== 0x51 ||
+      data[3] !== 0x42 || data[4] !== 1 || data[5] !== 0x20 ||
+      data[6] !== pending.sequence || data[8] !== pending.inputId) return;
+  if (data.length !== 14 || data[13] !== 0xf7 ||
+      data.slice(1, -1).some(value => value > 0x7f) ||
+      (data.slice(1, -1).reduce((sum, value) => sum + value, 0) & 0x7f) !== 0) {
+    pending.reject(new Error("设备回复格式或校验错误。"));
+    return;
+  }
+  const errors = {
+    1: "设备拒绝了无效参数。",
+    2: "设备保存失败，请检查串口日志。",
+    3: "所选 GPIO 按键正在按下或消息尚未发送，请释放后重试。",
+  };
+  if (data[7] !== 0) {
+    pending.reject(new Error(errors[data[7]] || `设备返回未知错误 ${data[7]}。`));
+    return;
+  }
+  const inputId = pending.inputId;
+  if (data[9] > 15 || data[10] > 127 || data[11] > 127 ||
+      (inputId === 0 && data[11] === 0) || (inputId === 2 && data[11] !== 0)) {
+    pending.reject(new Error("设备返回了无效的映射参数。"));
+    return;
+  }
+  pending.resolve({channel: data[9], data1: data[10], data2: data[11]});
+}
+
+function request(command, values = []) {
+  const input = access?.inputs.get(inputSelect.value);
+  const output = access?.outputs.get(outputSelect.value);
+  if (!input || !output || input.state !== "connected" || output.state !== "connected") {
+    return Promise.reject(new Error("请选择已连接的 QBOX V2 输入和输出端口。"));
+  }
+  const requestSequence = sequence++ & 0x7f;
+  const inputId = Number(mappingSelect.value);
+  const payload = [0x7d, 0x51, 0x42, 1, command, requestSequence, inputId, ...values];
+  const message = [0xf0, ...payload, checksum(payload), 0xf7];
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("设备回复超时，请检查端口、固件和 SysEx 权限。")), 3000);
+    pending = {
+      sequence: requestSequence,
+      inputId,
+      resolve: value => { clearTimeout(timer); resolve(value); },
+      reject: error => { clearTimeout(timer); reject(error); },
+    };
+    input.onmidimessage = receiveMessage;
+    try {
+      output.send(message);
+    } catch (error) {
+      pending.reject(error);
+    }
+  }).finally(() => {
+    input.onmidimessage = null;
+    pending = undefined;
+  });
+}
+
+function showConfig(config) {
+  channelField.value = config.channel + 1;
+  data1Field.value = config.data1;
+  data2Field.value = config.data2;
+}
+
+async function run(action) {
+  setBusy(true);
+  try {
+    await action();
+  } catch (error) {
+    status(`操作失败：${error.message}`);
+  } finally {
+    setBusy(false);
+  }
+}
+
+connectButton.addEventListener("click", () => run(async () => {
+  if (!navigator.requestMIDIAccess) throw new Error("浏览器不支持 Web MIDI，或网页不处于安全上下文。");
+  access = await navigator.requestMIDIAccess({sysex: true});
+  access.onstatechange = () => {
+    if (pending) pending.reject(new Error("MIDI 端口状态发生变化，请重新选择端口。"));
+    refreshPorts();
+    status("MIDI 端口状态已变化，请确认端口后重新读取。");
+  };
+  refreshPorts();
+  status("授权成功。请选择同一台 QBOX V2 的输入、输出端口，然后读取配置。");
+}));
+
+mappingSelect.addEventListener("change", updateFields);
+readButton.addEventListener("click", () => run(async () => {
+  status("正在读取设备配置……");
+  showConfig(await request(0x10));
+  status(`已读取 ${mappings[Number(mappingSelect.value)].name} 配置。`);
+}));
+
+document.querySelector("#form").addEventListener("submit", event => {
+  event.preventDefault();
+  run(async () => {
+    const inputId = Number(mappingSelect.value);
+    const values = [Number(channelField.value) - 1, Number(data1Field.value),
+      inputId === 2 ? 0 : Number(data2Field.value)];
+    if (!values.every(Number.isInteger) || values[0] < 0 || values[0] > 15 ||
+        values[1] < 0 || values[1] > 127 || values[2] < mappings[inputId].data2Min ||
+        values[2] > 127) {
+      throw new Error("请填写有效的 MIDI 通道和映射参数。");
+    }
+    status("正在保存设备配置……");
+    const saved = await request(0x11, values);
+    if (saved.channel !== values[0] || saved.data1 !== values[1] || saved.data2 !== values[2]) {
+      throw new Error("设备返回的配置与提交内容不一致，请重新读取。");
+    }
+    showConfig(saved);
+    status(`已保存 ${mappings[inputId].name} 配置。重启后可重新读取并验证。`);
+  });
+});
+
+updateFields();
+</script>
+</body>
+</html>
