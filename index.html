@@ -210,6 +210,8 @@ const TRANSLATIONS = {
     pressValue: "按下时的值（0–127）",
     programNumber: "Program 编号（0–127）",
     deviceId: "Device ID（0–127）",
+    format: "Format",
+    otherFormat: "设备现有 Format：0x{format}",
     mscCommand: "MSC 命令",
     cue: "Cue（可选 · 最多 32 个 ASCII 字符）",
     cueInactive: "Cue 已保留；此命令不会发送 Cue",
@@ -289,6 +291,8 @@ const TRANSLATIONS = {
     pressValue: "Press value (0–127)",
     programNumber: "Program (0–127)",
     deviceId: "Device ID (0–127)",
+    format: "Format",
+    otherFormat: "Existing device format: 0x{format}",
     mscCommand: "MSC command",
     cue: "Cue (optional · max 32 ASCII characters)",
     cueInactive: "Cue retained; this command does not send it",
@@ -382,6 +386,7 @@ let selectedPair;
 let manualSelection = false;
 let rescanRequested = false;
 const dirtyButtons = new Set();
+const dirtyFormats = new Set();
 let currentLanguage = "zh";
 let currentStatus = {key: "initialStatus", params: {}, state: "idle"};
 
@@ -451,6 +456,13 @@ function renderButtons() {
             <option value="8">ALL_OFF</option><option value="17">STANDBY_+</option><option value="18">STANDBY_-</option>
           </select>
         </label>
+        <label class="field-label wide"><span data-i18n="format">${translate("format")}</span>
+          <select data-field="msc.commandFormat">
+            <option value="127">All-Types</option>
+            <option value="1">General Lighting</option>
+            <option value="16">General Sound</option>
+          </select>
+        </label>
         <label class="field-label wide"><span data-i18n="cue">${translate("cue")}</span>
           <input data-field="msc.cue" type="text" maxlength="32" autocomplete="off" spellcheck="false" data-i18n-placeholder="cuePlaceholder" placeholder="${translate("cuePlaceholder")}">
         </label>
@@ -471,6 +483,19 @@ function setField(card, name, value) {
   if (field) field.value = value;
 }
 
+function setMscFormat(card, value) {
+  const select = card.querySelector('[data-field="msc.commandFormat"]');
+  select.querySelector("[data-other-format]")?.remove();
+  if (![127, 1, 16].includes(value)) {
+    const format = value.toString(16).toUpperCase().padStart(2, "0");
+    const option = new Option(translate("otherFormat", {format}), String(value));
+    option.disabled = true;
+    option.dataset.otherFormat = "";
+    select.add(option);
+  }
+  select.value = String(value);
+}
+
 function fillCard(id, config) {
   const card = cardFor(id);
   setField(card, "type", config.type);
@@ -483,6 +508,7 @@ function fillCard(id, config) {
   setField(card, "program.channel", config.program.channel + 1);
   setField(card, "program.program", config.program.program);
   setField(card, "msc.deviceId", config.msc.deviceId);
+  setMscFormat(card, config.msc.commandFormat);
   setField(card, "msc.command", config.msc.command);
   setField(card, "msc.cue", config.msc.cue);
   updateCardType(card);
@@ -548,7 +574,7 @@ function readCard(id) {
     },
     msc: {
       deviceId: Number(value("msc.deviceId")),
-      commandFormat: buttonConfigs[id].msc.commandFormat,
+      commandFormat: Number(value("msc.commandFormat")),
       command: Number(value("msc.command")),
       cue: value("msc.cue"),
     },
@@ -772,8 +798,9 @@ function synchronizeSelectedPorts() {
       if (!dirtyButtons.has(id)) {
         buttonConfigs[id] = configs[id];
         fillCard(id, configs[id]);
-      } else {
+      } else if (!dirtyFormats.has(id)) {
         buttonConfigs[id].msc.commandFormat = configs[id].msc.commandFormat;
+        setMscFormat(cardFor(id), configs[id].msc.commandFormat);
       }
     }
     return dirtyButtons.size > 0;
@@ -819,6 +846,11 @@ function translatePage() {
   buttonGrid.querySelectorAll(".card").forEach(card => {
     updateCCWarning(card);
     updateMscCue(card);
+    const otherFormat = card.querySelector("[data-other-format]");
+    if (otherFormat) {
+      const format = Number(otherFormat.value).toString(16).toUpperCase().padStart(2, "0");
+      otherFormat.textContent = translate("otherFormat", {format});
+    }
   });
   setStatus(currentStatus.key, currentStatus.params, currentStatus.state);
 }
@@ -846,6 +878,10 @@ async function run(action, successMessage) {
 buttonGrid.addEventListener("change", event => {
   const card = event.target.closest(".card");
   if (card && event.target.matches("[data-field]")) dirtyButtons.add(Number(card.dataset.button));
+  if (card && event.target.matches('[data-field="msc.commandFormat"]')) {
+    dirtyFormats.add(Number(card.dataset.button));
+    event.target.querySelector("[data-other-format]")?.remove();
+  }
   if (card && event.target.matches('[data-field="type"]')) {
     updateCardType(card);
     buttonConfigs[Number(card.dataset.button)] = readCard(Number(card.dataset.button));
@@ -856,6 +892,7 @@ buttonGrid.addEventListener("change", event => {
 buttonGrid.addEventListener("input", event => {
   const card = event.target.closest(".card");
   if (card && event.target.matches("[data-field]")) dirtyButtons.add(Number(card.dataset.button));
+  if (card && event.target.matches('[data-field="msc.commandFormat"]')) dirtyFormats.add(Number(card.dataset.button));
   if (card && event.target.matches('[data-field="cc.controller"]')) updateCCWarning(card);
 });
 
@@ -871,6 +908,7 @@ buttonGrid.addEventListener("click", event => {
       buttonConfigs[id] = config;
       fillCard(id, config);
       dirtyButtons.delete(id);
+      dirtyFormats.delete(id);
       return config;
     }, () => ({key: "readSuccess", params: {number: id + 1, gpio: id + 5}}));
   } else {
@@ -882,6 +920,7 @@ buttonGrid.addEventListener("click", event => {
       buttonConfigs[id] = saved;
       fillCard(id, saved);
       dirtyButtons.delete(id);
+      dirtyFormats.delete(id);
       return saved;
     }, () => ({key: "saveSuccess", params: {number: id + 1, gpio: id + 5}}));
   }
