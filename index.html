@@ -150,6 +150,7 @@
       .connection .primary { width: 100%; }
       .grid { grid-template-columns: 1fr; }
       .topbar { padding: 10px 14px; margin-bottom: 32px; }
+      .editor-title-detail { display: block; }
       .params input, .params select, .type-select, .connection select, .wifi-password-form input, .wifi-password-form select { font-size: 16px; }
     }
     @media (max-width: 420px) {
@@ -170,7 +171,7 @@
   <header class="topbar">
     <div class="brand">
       <img class="brand-mark" src="logo.png?v=2" width="210" height="120" alt="QBOX">
-      <div><div class="eyebrow" data-i18n="eyebrow">QBOX Series</div><h1 data-i18n="editorTitle">QBOX V2 MIDI Editor</h1></div>
+      <div><div class="eyebrow" data-i18n="eyebrow">QBOX Series</div><h1><span>QBOX V2</span> <span class="editor-title-detail" data-i18n="editorTitle">MIDI Editor</span></h1></div>
     </div>
     <div class="language-menu" id="language-menu">
       <button class="language" id="language" type="button" aria-label="切换网页语言" data-i18n-aria-label="languageSwitch" aria-expanded="false" aria-controls="language-options">中文</button>
@@ -237,7 +238,7 @@ const TRANSLATIONS = {
   zh: {
     title: "QBOX V2 — MIDI 编辑器",
     eyebrow: "QBOX Series",
-    editorTitle: "QBOX V2 MIDI 编辑器",
+    editorTitle: "MIDI 编辑器",
     switchToEnglish: "English",
     switchToChinese: "中文",
     languageSwitch: "切换网页语言",
@@ -344,7 +345,7 @@ const TRANSLATIONS = {
   en: {
     title: "QBOX V2 — MIDI Editor",
     eyebrow: "QBOX Series",
-    editorTitle: "QBOX V2 MIDI Editor",
+    editorTitle: "MIDI Editor",
     switchToEnglish: "English",
     switchToChinese: "中文",
     languageSwitch: "Switch page language",
