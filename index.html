@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090d16">
+  <meta name="theme-color" content="#080d1c">
   <title>QBOX V2 — MIDI Editor</title>
   <style>
     :root {
       color-scheme: dark;
       font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #090d16;
-      color: #e8edf7;
-      --panel: #111827;
-      --panel-raised: #151f30;
-      --border: #253149;
-      --muted: #8d9ab1;
-      --accent: #73e0c0;
-      --accent-strong: #32c9a1;
+      background: #080d1c;
+      color: #f3f5ff;
+      --panel: #151d30;
+      --panel-raised: #1c2a40;
+      --border: #52617980;
+      --muted: #b0bed1;
+      --accent: #73ddef;
+      --accent-strong: #55cbe1;
       --danger: #ff8290;
     }
     * { box-sizing: border-box; }
@@ -24,7 +24,7 @@
       margin: 0;
       min-width: 320px;
       min-height: 100vh;
-      background: #090d16;
+      background: #080d1c;
       isolation: isolate;
     }
     body::before {
@@ -34,8 +34,9 @@
       z-index: -1;
       pointer-events: none;
       background:
-        radial-gradient(ellipse at 20% 20%, #123a3a 0, transparent 45%),
-        radial-gradient(ellipse at 80% 30%, #182544 0, transparent 45%);
+        radial-gradient(ellipse at 12% 18%, #30366f 0, transparent 46%),
+        radial-gradient(ellipse at 88% 30%, #07515d 0, transparent 44%),
+        radial-gradient(ellipse at 55% 85%, #24214c 0, transparent 48%);
       background-size: 150% 150%;
       animation: background-flow 8s ease-in-out infinite alternate;
     }
@@ -50,8 +51,8 @@
     button, select, input {
       color: inherit;
       border: 1px solid var(--border);
-      border-radius: 9px;
-      background: #0c1320;
+      border-radius: 10px;
+      background: #101b2c;
     }
     button { cursor: pointer; }
     button:disabled, select:disabled, input:disabled { opacity: .48; cursor: not-allowed; }
@@ -59,51 +60,65 @@
       outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
-    .shell { max-width: 1180px; margin: 0 auto; padding: 48px 24px 64px; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 36px; }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center; gap: 20px;
+      padding: 12px 20px; margin-bottom: 48px; border: 1px solid #aebdd34d;
+      border-radius: 24px; background: linear-gradient(110deg, #ffffff14, #72ccdb0d);
+      box-shadow: inset 0 1px #ffffff18, 0 12px 32px #0000001f;
+    }
     .brand { display: flex; align-items: center; gap: 14px; }
     .brand-mark { display: block; width: 70px; height: auto; }
     .eyebrow { color: var(--accent); text-transform: uppercase; letter-spacing: .16em; font-size: .72rem; font-weight: 800; }
     h1 { margin: 1px 0 0; font-size: 1.18rem; letter-spacing: .02em; }
     .language-menu { position: relative; z-index: 1; }
-    .language { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 110px; padding: 7px 11px; color: var(--accent); background: #111b29; font-size: .8rem; font-weight: 750; }
+    .language { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 110px; padding: 7px 11px; color: #e7faff; background: #233248cc; font-size: .8rem; font-weight: 750; }
     .language::after { content: "▾"; }
     .language-options { position: absolute; top: 100%; right: 0; width: 100%; padding-top: 4px; }
     .language-options[hidden] { display: none; }
-    .language-option { width: 100%; padding: 8px 11px; text-align: left; color: #e8edf7; background: #172235; font-size: .8rem; }
-    .language-option:hover, .language-option:focus-visible { background: #25364c; }
-    .intro { margin-bottom: 26px; }
-    .intro h2 { margin: 0 0 8px; font-size: clamp(1.7rem, 3vw, 2.45rem); letter-spacing: -.045em; }
-    .intro p { max-width: 720px; margin: 0; color: var(--muted); }
+    .language-option { width: 100%; padding: 8px 11px; text-align: left; color: #f3f5ff; background: #202c42; font-size: .8rem; }
+    .language-option:hover, .language-option:focus-visible { background: #33435d; }
+    .intro { margin-bottom: 32px; }
+    .intro h2 { margin: 0 0 12px; font-size: clamp(1.9rem, 4vw, 3rem); line-height: 1.12; letter-spacing: -.045em; }
+    .intro p { max-width: 720px; margin: 0; color: var(--muted); line-height: 1.7; }
     .connection {
       display: grid; grid-template-columns: minmax(210px, 1fr) minmax(210px, 1fr) auto;
       align-items: end; gap: 14px; padding: 18px; margin-bottom: 18px;
-      border: 1px solid var(--border); border-radius: 15px; background: #101725e8;
+      border: 1px solid var(--border); border-radius: 20px;
+      background: linear-gradient(120deg, #ffffff12, #8ecfe20d);
+      box-shadow: inset 0 1px #ffffff12, 0 14px 36px #0000001c;
     }
-    .field-label { display: block; color: #bac5d8; font-size: .8rem; font-weight: 650; }
+    .field-label { display: block; color: #cbd7e8; font-size: .8rem; font-weight: 650; }
     .connection select { display: block; width: 100%; margin-top: 7px; padding: 10px 12px; }
+    .wifi-editor .connection { display: flex; justify-content: flex-end; }
+    .wifi-editor .connection label { display: none; }
     .primary, .secondary { min-height: 42px; padding: 9px 15px; font-weight: 750; transition: .16s ease; }
-    .primary { color: #071611; border-color: transparent; background: var(--accent); }
-    .primary:hover:not(:disabled) { background: #9af0d2; transform: translateY(-1px); }
-    .secondary { background: #172235; }
-    .secondary:hover:not(:disabled) { border-color: #536681; background: #1d2b42; }
+    .primary { color: #081426; border-color: #c4f6ff80; background: linear-gradient(110deg, #a2b3ff, #65ddec); }
+    .primary:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+    .secondary { background: #273950b8; }
+    .secondary:hover:not(:disabled) { border-color: #9bc0d6; background: #334a63; }
     .status {
       display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 11px 14px;
       margin: 0 0 24px; color: var(--muted); border: 1px solid var(--border);
-      border-radius: 11px; background: #0e1521; overflow-wrap: anywhere;
+      border-radius: 14px; background: #121b2bd9; overflow-wrap: anywhere;
     }
     .status::before { content: ""; flex: 0 0 8px; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: #7d8ba2; }
-    .status[data-state="ok"]::before { background: var(--accent); box-shadow: 0 0 12px #73e0c099; }
+    .status[data-state="ok"]::before { background: var(--accent); box-shadow: 0 0 12px #73ddef99; }
     .status[data-state="error"] { color: #ffc2c8; }
     .status[data-state="error"]::before { background: var(--danger); }
     .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin: 0 0 13px; }
-    .section-heading h3 { margin: 0; font-size: 1rem; }
+    .section-heading h3 { margin: 0; font-size: 1.2rem; letter-spacing: -.02em; }
     .section-heading span { color: var(--muted); font-size: .8rem; }
-    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 14px; }
-    .card { display: grid; grid-template-areas: "head" "params" "actions"; grid-template-rows: auto 1fr auto; min-width: 0; padding: 17px; border: 1px solid var(--border); border-radius: 15px; background: linear-gradient(145deg, #121b2a, #101725); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 16px; }
+    .card {
+      display: grid; grid-template-areas: "head" "params" "actions"; grid-template-rows: auto 1fr auto;
+      min-width: 0; padding: 20px; border: 1px solid var(--border); border-radius: 20px;
+      background: linear-gradient(145deg, #ffffff16, #879dd80b);
+      box-shadow: inset 0 1px #ffffff12, 0 14px 36px #0000001c;
+    }
     .card-head { grid-area: head; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
     .button-name { display: flex; align-items: center; gap: 10px; }
-    .button-number { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #335347; border-radius: 10px; color: var(--accent); background: #11251f; font-weight: 800; }
+    .button-number { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #6cc8db66; border-radius: 12px; color: #a4eff9; background: #214656a6; font-weight: 800; }
     .button-name strong { display: block; font-size: .96rem; }
     .button-name small { color: var(--muted); font-size: .76rem; }
     .type-label { flex: none; width: 208px; max-width: 100%; }
@@ -117,18 +132,33 @@
     .wide { grid-column: 1 / -1; }
     .card-actions { grid-area: actions; display: flex; gap: 9px; margin-top: 15px; }
     .card-actions button { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 7px 12px; font-size: .84rem; }
+    .wifi-settings { margin: 0 0 18px; padding: 20px; border: 1px solid var(--border); border-radius: 20px; background: linear-gradient(120deg, #ffffff12, #8ecfe20d); box-shadow: inset 0 1px #ffffff12, 0 14px 36px #0000001c; }
+    .wifi-settings[hidden] { display: none; }
+    .wifi-settings summary { cursor: pointer; font-weight: 750; }
+    .wifi-password-form { display: grid; gap: 12px; max-width: 420px; margin-top: 14px; }
+    .wifi-password-form input, .wifi-password-form select { display: block; width: 100%; margin-top: 5px; padding: 9px 10px; }
+    .wifi-settings p { margin: 0; color: var(--muted); font-size: .8rem; }
+    .wifi-settings .wifi-reset-hint { margin-top: 14px; }
+    .wifi-settings [data-state="error"] { color: var(--danger); }
+    .wifi-settings [data-state="ok"] { color: var(--accent); }
     .note { margin: 22px 0 0; color: var(--muted); font-size: .8rem; }
     .note strong { color: #c1ccdf; }
-    footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; color: #68768e; font-size: .75rem; }
+    footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; color: #a1afc5; font-size: .75rem; }
     @media (max-width: 700px) {
-      .shell { padding: 28px 16px 42px; }
+      .shell { padding: 20px 16px 42px; }
       .connection { grid-template-columns: 1fr; }
       .connection .primary { width: 100%; }
       .grid { grid-template-columns: 1fr; }
-      .topbar { margin-bottom: 28px; }
+      .topbar { padding: 10px 14px; margin-bottom: 32px; }
+      .params input, .params select, .type-select, .connection select, .wifi-password-form input, .wifi-password-form select { font-size: 16px; }
     }
     @media (max-width: 420px) {
       .card { padding: 14px; }
+      .topbar { gap: 10px; }
+      .brand { gap: 8px; min-width: 0; }
+      .brand-mark { width: 54px; }
+      h1 { font-size: .95rem; }
+      .language { width: 86px; }
       .card-head { align-items: flex-start; flex-direction: column; }
       .params { gap: 9px; }
       footer { flex-direction: column; }
@@ -165,7 +195,33 @@
     <button class="primary" id="connect" type="button" data-i18n="connectButton">连接 MIDI 设备</button>
   </section>
   <p class="status" id="status" role="status" aria-live="polite" data-state="idle">连接 QBOX V2 并选择对应的 MIDI 输入与输出端口。</p>
-
+  <section class="wifi-settings" id="wifi-settings" hidden>
+    <details>
+      <summary data-i18n="wifiPasswordTitle">修改Wi-Fi密码</summary>
+      <form class="wifi-password-form" id="wifi-password-form" novalidate>
+        <label class="field-label"><span data-i18n="wifiSecurityLabel">Wi-Fi 安全模式</span>
+          <select id="wifi-security" disabled>
+            <option value="0">WPA2-Personal</option>
+            <option value="1">WPA3-Personal</option>
+          </select>
+        </label>
+        <p data-i18n="wifiSecurityHint">只有支持 WPA3 的设备才能连接 WPA3-Personal。下次开启热点时生效。</p>
+        <p id="wifi-security-current"></p>
+        <button class="secondary" id="wifi-security-retry" type="button" data-i18n="wifiSecurityRetry" hidden>重新读取安全模式</button>
+        <p id="wifi-security-status" role="status" aria-live="polite"></p>
+        <p data-i18n="wifiPasswordHint">新密码为 8–63 个可打印 ASCII 字符；两栏留空则保留现有密码。设置下次开启热点时生效，SSID 不变。</p>
+        <label class="field-label"><span data-i18n="wifiNewPassword">新密码</span>
+          <input id="wifi-password" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="63">
+        </label>
+        <label class="field-label"><span data-i18n="wifiConfirmPassword">确认新密码</span>
+          <input id="wifi-password-confirm" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="63">
+        </label>
+        <button class="secondary" type="submit" data-i18n="wifiSavePassword" disabled>保存Wi-Fi密码及选项</button>
+        <p id="wifi-password-status" role="status" aria-live="polite"></p>
+      </form>
+    </details>
+    <p class="wifi-reset-hint" data-i18n="wifiPasswordReset">忘记密码时，同时按住按键 4、5、6 共 5 秒，恢复初始密码及 WPA2 并重启热点；这三个按键仍会发送 MIDI。</p>
+  </section>
   <div class="section-heading">
     <h3 data-i18n="assignmentsTitle">Button assignments</h3>
     <span data-i18n="gpioSummary">GPIO 5–10 · 每个按键独立配置</span>
@@ -258,6 +314,32 @@ const TRANSLATIONS = {
     cueLength: "设备回复的长度与 Cue 字段不一致。",
     invalidConfig: "请检查当前按键的参数；Cue 只能包含可打印 ASCII 字符。",
     portChanged: "MIDI 端口状态发生变化，请重新选择端口。",
+    wifiHero: "通过设备热点配置六个 MIDI 按键。保存后配置写入设备，并在重启后保留。",
+    wifiConnect: "重新读取全部按键",
+    wifiTips: "热点在网页无操作 45 秒后关闭。按住按键 1、2、3 共 2 秒可重新开启；这三个按键仍会发送 MIDI。MSC ALL_OFF 可能关闭目标设备输出，请勿在正式演出中测试。固件在线检测与升级暂不包含在本版本中。",
+    wifiFooter: "本页面通过 QBOX Wi-Fi 热点通信",
+    wifiOffline: "无法连接设备热点。请按住按键 1、2、3 共 2 秒，重新连接热点并重新打开网页；未保存的编辑仍在当前页面。",
+    wifiExpired: "热点可能已因 45 秒无操作而关闭。按住按键 1、2、3 共 2 秒可重新开启；未保存的编辑仍在当前页面。",
+    wifiConflict: "设备配置已被其他客户端修改。请先读取此按键，再重新编辑并保存。",
+    wifiNeedsRead: "请先读取此按键，然后再保存。",
+    wifiPasswordTitle: "修改Wi-Fi密码",
+    wifiPasswordHint: "新密码为 8–63 个可打印 ASCII 字符；两栏留空则保留现有密码。设置下次开启热点时生效，SSID 不变。",
+    wifiNewPassword: "新密码",
+    wifiConfirmPassword: "确认新密码",
+    wifiSavePassword: "保存Wi-Fi密码及选项",
+    wifiPasswordReset: "忘记密码时，同时按住按键 4、5、6 共 5 秒，恢复初始密码及 WPA2 并重启热点；这三个按键仍会发送 MIDI。",
+    wifiSecurityLabel: "Wi-Fi 安全模式",
+    wifiSecurityHint: "只有支持 WPA3 的设备才能连接 WPA3-Personal。下次开启热点时生效。",
+    wifiSecurityRetry: "重新读取安全模式",
+    wifiSecurityCurrent: "当前连接：{mode}",
+    wifiSecurityPending: "当前连接：{active}；下次开启：{saved}",
+    wifiSecurityFailed: "安全模式操作失败，请检查热点连接和固件日志后重试。",
+    wifiPasswordInvalid: "密码必须包含 8–63 个可打印 ASCII 字符。",
+    wifiPasswordMismatch: "两次输入的密码不一致。",
+    wifiPasswordSaving: "正在保存 Wi-Fi 设置……",
+    wifiPasswordSaved: "Wi-Fi 设置已保存，下次开启热点时生效。",
+    wifiPasswordFailed: "Wi-Fi 设置保存失败，请检查热点连接后重试。",
+    wifiPasswordStorageError: "设备无法保存 Wi-Fi 设置，请检查固件日志后重试。",
   },
   en: {
     title: "QBOX V2 — MIDI Editor",
@@ -339,6 +421,32 @@ const TRANSLATIONS = {
     cueLength: "The response length does not match the Cue field.",
     invalidConfig: "Check the button settings. Cue must contain printable ASCII characters only.",
     portChanged: "MIDI port state changed. Select the ports again.",
+    wifiHero: "Configure all six MIDI buttons over the device hotspot. Saved settings remain on the device after restart.",
+    wifiConnect: "Read all buttons again",
+    wifiTips: "The hotspot closes after 45 seconds without page interaction. Hold buttons 1, 2 and 3 for 2 seconds to reopen it; those buttons still send MIDI. MSC ALL_OFF may turn off the target's outputs; do not test it during a live show. Online firmware detection and updates are not included.",
+    wifiFooter: "This page communicates over the QBOX Wi-Fi hotspot",
+    wifiOffline: "Cannot reach the hotspot. Hold buttons 1, 2 and 3 for 2 seconds, reconnect and reopen the page; unsaved edits remain on this page.",
+    wifiExpired: "The hotspot may have closed after 45 seconds of inactivity. Hold buttons 1, 2 and 3 for 2 seconds to reopen it; unsaved edits remain on this page.",
+    wifiConflict: "Another client changed this configuration. Read this button, then edit and save again.",
+    wifiNeedsRead: "Read this button before saving.",
+    wifiPasswordTitle: "Change Wi-Fi password",
+    wifiPasswordHint: "Use 8–63 printable ASCII characters, or leave both fields blank to keep the current password. Settings take effect the next time the hotspot starts; the SSID stays the same.",
+    wifiNewPassword: "New password",
+    wifiConfirmPassword: "Confirm new password",
+    wifiSavePassword: "Save Wi-Fi password and options",
+    wifiPasswordReset: "If you forget the password, hold buttons 4, 5 and 6 for 5 seconds to restore the initial password and WPA2 and restart the hotspot. These buttons still send MIDI.",
+    wifiSecurityLabel: "Wi-Fi security mode",
+    wifiSecurityHint: "Only WPA3-capable devices can connect using WPA3-Personal. The mode takes effect the next time the hotspot starts.",
+    wifiSecurityRetry: "Read security mode again",
+    wifiSecurityCurrent: "Current connection: {mode}",
+    wifiSecurityPending: "Current connection: {active}; next start: {saved}",
+    wifiSecurityFailed: "Security mode operation failed. Check the hotspot connection and firmware log, then retry.",
+    wifiPasswordInvalid: "The password must contain 8–63 printable ASCII characters.",
+    wifiPasswordMismatch: "The passwords do not match.",
+    wifiPasswordSaving: "Saving Wi-Fi settings…",
+    wifiPasswordSaved: "Wi-Fi settings saved. They take effect the next time the hotspot starts.",
+    wifiPasswordFailed: "Could not save Wi-Fi settings. Check the hotspot connection and try again.",
+    wifiPasswordStorageError: "The device could not save Wi-Fi settings. Check the firmware log and try again.",
   },
 };
 const BUTTONS = Array.from({length: 6}, (_, id) => ({id, gpio: id + 5}));
@@ -377,6 +485,15 @@ const inputSelect = document.querySelector("#input");
 const outputSelect = document.querySelector("#output");
 const statusElement = document.querySelector("#status");
 const buttonGrid = document.querySelector("#buttons");
+const passwordForm = document.querySelector("#wifi-password-form");
+const passwordInput = document.querySelector("#wifi-password");
+const passwordConfirm = document.querySelector("#wifi-password-confirm");
+const passwordStatus = document.querySelector("#wifi-password-status");
+const securitySelect = document.querySelector("#wifi-security");
+const securitySave = passwordForm.querySelector('button[type="submit"]');
+const securityRetry = document.querySelector("#wifi-security-retry");
+const securityCurrent = document.querySelector("#wifi-security-current");
+const securityStatus = document.querySelector("#wifi-security-status");
 let access;
 let sequence = 0;
 let pending;
@@ -389,6 +506,17 @@ const dirtyButtons = new Set();
 const dirtyFormats = new Set();
 let currentLanguage = "zh";
 let currentStatus = {key: "initialStatus", params: {}, state: "idle"};
+const wifiEditor = location.hostname === "192.168.4.1" && location.port === "8080";
+const wifiSnapshots = new Array(BUTTONS.length);
+let wifiActivityTimer;
+let wifiLastSignal = 0;
+let wifiFocusIntent;
+let wifiFocusIntentTimer;
+let wifiInteractionVersion = 0;
+let passwordStatusKey = "";
+let securityStatusKey = "";
+let securityActive;
+let securitySaved;
 
 function translate(key, params = {}) {
   const template = TRANSLATIONS[currentLanguage][key] || TRANSLATIONS.zh[key] || key;
@@ -667,6 +795,7 @@ function receiveMessage(event) {
 }
 
 function request(command, buttonId, config) {
+  if (wifiEditor) return requestWifi(command, buttonId, config);
   const input = access?.inputs.get(inputSelect.value);
   const output = access?.outputs.get(outputSelect.value);
   if (!input || !output || input.state !== "connected" || output.state !== "connected") {
@@ -693,6 +822,74 @@ function request(command, buttonId, config) {
   }).finally(() => {
     input.onmidimessage = null;
     pending = undefined;
+  });
+}
+
+async function requestWifi(command, buttonId, config) {
+  const options = {cache: "no-store"};
+  if (command === 0x11) {
+    const expected = wifiSnapshots[buttonId];
+    if (!expected) throw localizedError("wifiNeedsRead");
+    options.method = "POST";
+    options.headers = {"Content-Type": "application/octet-stream"};
+    options.body = new Uint8Array([expected.length, ...expected, ...encodeConfig(config)]);
+  }
+  let response;
+  try {
+    response = await fetch(`/api/button?id=${buttonId}`, options);
+  } catch {
+    throw localizedError("wifiOffline");
+  }
+  if (!response.ok) {
+    const status = await response.text();
+    const errors = {"1": "badValue", "2": "storageError", "3": "buttonBusy", "4": "wifiConflict"};
+    throw localizedError(errors[status] || "unknownDeviceStatus", {status: response.status});
+  }
+  const result = decodeConfig([...new Uint8Array(await response.arrayBuffer())]);
+  if (command === 0x11) wifiSnapshots[buttonId] = encodeConfig(result);
+  return result;
+}
+
+function wifiInteraction() {
+  clearTimeout(wifiActivityTimer);
+  wifiActivityTimer = setTimeout(() => setStatus("wifiExpired", {}, "error"), 45000);
+  const now = Date.now();
+  if (now - wifiLastSignal < 1000) return;
+  wifiLastSignal = now;
+  fetch("/api/activity", {method: "POST", cache: "no-store"}).then(response => {
+    if (!response.ok) setStatus("wifiOffline", {}, "error");
+  }).catch(() => setStatus("wifiOffline", {}, "error"));
+}
+
+function setWifiFocusIntent(intent) {
+  clearTimeout(wifiFocusIntentTimer);
+  wifiFocusIntent = intent;
+  if (intent) wifiFocusIntentTimer = setTimeout(() => { wifiFocusIntent = undefined; }, 1000);
+}
+
+function wifiPointerDown(event) {
+  wifiInteractionVersion++;
+  const target = event.target;
+  const field = target.matches("input, textarea") ? target :
+    target.closest("label")?.querySelector("input, textarea");
+  setWifiFocusIntent(field);
+}
+
+function wifiKeyDown(event) {
+  wifiInteractionVersion++;
+  setWifiFocusIntent(event.key === "Tab" ? "keyboard" : undefined);
+}
+
+function preventInitialWifiFocus(event) {
+  if (!event.target.matches("input, textarea")) return;
+  if (wifiFocusIntent === event.target || wifiFocusIntent === "keyboard") {
+    setWifiFocusIntent(undefined);
+    return;
+  }
+  const x = window.scrollX, y = window.scrollY, version = wifiInteractionVersion;
+  event.target.blur();
+  requestAnimationFrame(() => {
+    if (wifiInteractionVersion === version) window.scrollTo(x, y);
   });
 }
 
@@ -784,6 +981,10 @@ function synchronizeSelectedPorts() {
     return;
   }
   selectedPair = {input: inputSelect.value, output: outputSelect.value};
+  synchronizeButtons();
+}
+
+function synchronizeButtons() {
   run(async () => {
     const configs = [];
     for (const {id} of BUTTONS) {
@@ -795,6 +996,9 @@ function synchronizeSelectedPorts() {
       }
     }
     for (const {id} of BUTTONS) {
+      if (wifiEditor && (!dirtyButtons.has(id) || !wifiSnapshots[id])) {
+        wifiSnapshots[id] = encodeConfig(configs[id]);
+      }
       if (!dirtyButtons.has(id)) {
         buttonConfigs[id] = configs[id];
         fillCard(id, configs[id]);
@@ -834,6 +1038,12 @@ function translatePage() {
   document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
     element.setAttribute("placeholder", translate(element.dataset.i18nPlaceholder));
   });
+  if (wifiEditor) {
+    document.querySelector('[data-i18n="heroText"]').textContent = translate("wifiHero");
+    document.querySelector('[data-i18n="connectionTips"]').textContent = translate("wifiTips");
+    document.querySelector('[data-i18n="footerRight"]').textContent = translate("wifiFooter");
+    connectButton.textContent = translate("wifiConnect");
+  }
   if (access) {
     refreshPorts();
   } else {
@@ -853,7 +1063,100 @@ function translatePage() {
     }
   });
   setStatus(currentStatus.key, currentStatus.params, currentStatus.state);
+  passwordStatus.textContent = passwordStatusKey ? translate(passwordStatusKey) : "";
+  securityStatus.textContent = securityStatusKey ? translate(securityStatusKey) : "";
+  renderSecurityCurrent();
 }
+
+function renderSecurityCurrent() {
+  if (securityActive === undefined) {
+    securityCurrent.textContent = "";
+    return;
+  }
+  const modes = ["WPA2-Personal", "WPA3-Personal"];
+  securityCurrent.textContent = securityActive === securitySaved
+    ? translate("wifiSecurityCurrent", {mode: modes[securityActive]})
+    : translate("wifiSecurityPending", {active: modes[securityActive], saved: modes[securitySaved]});
+}
+
+function setSecurityStatus(key, state) {
+  securityStatusKey = key;
+  securityStatus.dataset.state = state;
+  securityStatus.textContent = key ? translate(key) : "";
+}
+
+async function loadSecurityMode() {
+  securitySelect.disabled = true;
+  securitySave.disabled = true;
+  securityRetry.hidden = true;
+  setSecurityStatus("", "idle");
+  try {
+    const response = await fetch("/api/security", {cache: "no-store"});
+    if (!response.ok) throw new Error("Security mode read failed");
+    const modes = new Uint8Array(await response.arrayBuffer());
+    if (modes.length !== 2 || modes[0] > 1 || modes[1] > 1) {
+      throw new Error("Invalid security mode response");
+    }
+    [securitySaved, securityActive] = modes;
+    securitySelect.value = String(securitySaved);
+    renderSecurityCurrent();
+    securitySelect.disabled = false;
+    securitySave.disabled = false;
+  } catch {
+    securityRetry.hidden = false;
+    setSecurityStatus("wifiSecurityFailed", "error");
+  }
+}
+
+securityRetry.addEventListener("click", loadSecurityMode);
+function setPasswordStatus(key, state) {
+  passwordStatusKey = key;
+  passwordStatus.dataset.state = state;
+  passwordStatus.textContent = translate(key);
+}
+
+passwordForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const security = Number(securitySelect.value);
+  if (securitySelect.disabled || (security !== 0 && security !== 1)) {
+    setPasswordStatus("wifiSecurityFailed", "error");
+    return;
+  }
+  const password = passwordInput.value;
+  if (password && (password.length < 8 || password.length > 63 || /[^\x20-\x7e]/.test(password))) {
+    setPasswordStatus("wifiPasswordInvalid", "error");
+    return;
+  }
+  if (password !== passwordConfirm.value) {
+    setPasswordStatus("wifiPasswordMismatch", "error");
+    return;
+  }
+  const controls = passwordForm.querySelectorAll('input, select, button[type="submit"]');
+  controls.forEach(control => { control.disabled = true; });
+  setPasswordStatus("wifiPasswordSaving", "idle");
+  try {
+    const response = await fetch("/api/security", {
+      method: "POST",
+      headers: {"Content-Type": "application/octet-stream"},
+      body: new Uint8Array([security, ...new TextEncoder().encode(password)]),
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      setPasswordStatus(response.status === 400 ? "wifiPasswordInvalid" :
+        response.status === 500 ? "wifiPasswordStorageError" : "wifiPasswordFailed", "error");
+      return;
+    }
+    passwordForm.reset();
+    securitySaved = security;
+    securitySelect.value = String(securitySaved);
+    renderSecurityCurrent();
+    setPasswordStatus("wifiPasswordSaved", "ok");
+  } catch {
+    setPasswordStatus("wifiPasswordFailed", "error");
+  } finally {
+    controls.forEach(control => { control.disabled = false; });
+  }
+});
 
 async function run(action, successMessage) {
   if (busy) return;
@@ -905,6 +1208,7 @@ buttonGrid.addEventListener("click", event => {
     run(async () => {
       setStatus("reading", {number: id + 1});
       const config = await request(0x10, id);
+      if (wifiEditor) wifiSnapshots[id] = encodeConfig(config);
       buttonConfigs[id] = config;
       fillCard(id, config);
       dirtyButtons.delete(id);
@@ -959,7 +1263,7 @@ for (const select of [inputSelect, outputSelect]) {
   });
 }
 
-connectButton.addEventListener("click", connectMidi);
+connectButton.addEventListener("click", () => wifiEditor ? synchronizeButtons() : connectMidi());
 
 function setLanguageMenuOpen(open) {
   languageOptions.hidden = !open;
@@ -998,7 +1302,23 @@ languageOption.addEventListener("click", () => {
 renderButtons();
 for (const {id} of BUTTONS) fillCard(id, buttonConfigs[id]);
 translatePage();
-if (navigator.permissions?.query) {
+if (wifiEditor) {
+  document.body.classList.add("wifi-editor");
+  document.querySelector("#wifi-settings").hidden = false;
+  translatePage();
+  document.addEventListener("focusin", preventInitialWifiFocus, true);
+  document.addEventListener("pointerdown", wifiPointerDown, true);
+  document.addEventListener("keydown", wifiKeyDown, true);
+  for (const event of ["pointercancel", "scroll", "wheel"]) {
+    document.addEventListener(event, () => setWifiFocusIntent(undefined), {capture: true, passive: true});
+  }
+  for (const event of ["pointerdown", "keydown", "input", "change", "wheel", "scroll"]) {
+    document.addEventListener(event, wifiInteraction, {passive: true});
+  }
+  wifiActivityTimer = setTimeout(() => setStatus("wifiExpired", {}, "error"), 45000);
+  loadSecurityMode();
+  synchronizeButtons();
+} else if (navigator.permissions?.query) {
   navigator.permissions.query({name: "midi", sysex: true}).then(permission => {
     if (permission.state === "granted" && !access && !busy) connectMidi();
     else if (permission.state === "denied" && !access && !busy) setStatus("permissionDenied", {}, "error");
