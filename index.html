@@ -182,6 +182,19 @@
     .notes li:target { color: var(--warning); background: #ffda4415; outline: 1px solid #ffda4480; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
     footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; color: #a1afc5; font-size: .75rem; }
+    @media (min-width: 851px) {
+      body:not(.wifi-editor) .connection { grid-template-rows: auto auto auto; row-gap: 7px; }
+      body:not(.wifi-editor) .connection > label {
+        display: grid; grid-row: 1 / span 2; grid-template-rows: subgrid;
+      }
+      body:not(.wifi-editor) .connection select { margin-top: 0; }
+      body:not(.wifi-editor) .connection .batch-action { display: contents; }
+      body:not(.wifi-editor) .connection .actions { grid-column: 3; grid-row: 2; align-self: center; }
+      body:not(.wifi-editor) .connection .batch-feedback {
+        grid-column: 1 / -1; grid-row: 3; display: flex; justify-content: flex-end; gap: 12px;
+      }
+      body:not(.wifi-editor) .connection #dirty-status { flex-shrink: 0; }
+    }
     @media (max-width: 850px) {
       .connection, .wifi-editor .connection { grid-template-columns: 1fr; }
       .batch-action { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: 12px; }
@@ -221,10 +234,10 @@
   </header>
 
   <section class="connection" aria-label="MIDI connection" data-i18n-aria-label="connectionRegion">
-    <label class="field-label"><span data-i18n="midiInput">设备输入端口</span><sup class="note-ref"><a href="#help-1">1</a></sup>
+    <label class="field-label"><span><span data-i18n="midiInput">设备输入端口</span><sup class="note-ref"><a href="#help-1">1</a></sup></span>
       <select id="input"><option value="">连接后选择设备</option></select>
     </label>
-    <label class="field-label"><span data-i18n="midiOutput">设备输出端口</span><sup class="note-ref"><a href="#help-1">1</a></sup>
+    <label class="field-label"><span><span data-i18n="midiOutput">设备输出端口</span><sup class="note-ref"><a href="#help-1">1</a></sup></span>
       <select id="output"><option value="">连接后选择设备</option></select>
     </label>
     <div class="wifi-summary" hidden><span data-i18n="wifiConnection">USB-MIDI · Wi-Fi 配置</span><sup class="note-ref"><a href="#help-1">1</a></sup></div>

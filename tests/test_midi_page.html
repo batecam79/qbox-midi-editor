@@ -18,6 +18,16 @@
         return element;
       };
       const assert = (condition, message) => { if (!condition) throw new Error(message); };
+      const assertDesktopConnection = () => {
+        const bounds = ["#input", "#output", "#connect"].map(selector => get(selector).getBoundingClientRect());
+        const center = rect => (rect.top + rect.bottom) / 2;
+        assert(bounds.every(rect => Math.abs(center(rect) - center(bounds[0])) < 1),
+          "Desktop input/output selects and connection button share a horizontal centerline");
+        const status = get("#status").getBoundingClientRect();
+        const dirty = get("#dirty-status").getBoundingClientRect();
+        assert(status.top >= bounds[2].bottom && Math.abs(status.top - dirty.top) < 1,
+          "Desktop connection and saved-state feedback share one row below the button");
+      };
       const change = (selector, value, type = "change") => {
         get(selector).value = value;
         get(selector).dispatchEvent(new frame.Event(type, {bubbles: true}));
@@ -51,6 +61,7 @@
       await idle();
       assert(reads === 6 && get("#connect").dataset.result === "success", "Initial six-button read preserved");
       assert(get("#dirty-status").textContent.includes("均已保存"), "Known saved state after read");
+      assertDesktopConnection();
       assert(!doc.querySelector(".intro") && get("#language").tagName === "SELECT", "Compact header and unified language control");
       assert(frame.getComputedStyle(get(field(0, "note.note"))).fontSize === "15px",
         "Control text matches OSC sizing rather than inheriting the smaller label font");
@@ -111,6 +122,7 @@
       change("#language", "en");
       assert(get("#help-8").textContent.includes("ASCII") && get('a[href="#help-4"]').getAttribute("aria-label") === "Read note 4",
         "Bilingual notes and accessibility labels");
+      assertDesktopConnection();
       iframe.style.width = "320px";
       await new Promise(resolve => frame.requestAnimationFrame(resolve));
       assert(doc.documentElement.scrollWidth <= frame.innerWidth &&
