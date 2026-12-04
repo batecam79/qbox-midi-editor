@@ -1,0 +1,127 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>MIDI page tests</title>
+<pre id="result">Running</pre>
+<iframe src="../index.html" title="MIDI page under test" allow="midi 'none'"></iframe>
+<script>
+  document.querySelector("iframe").addEventListener("load", async event => {
+    const result = document.querySelector("#result");
+    try {
+      const iframe = event.target;
+      const frame = iframe.contentWindow;
+      const doc = frame.document;
+      iframe.style.width = "1000px";
+      await new Promise(resolve => frame.requestAnimationFrame(resolve));
+      const get = selector => {
+        const element = doc.querySelector(selector);
+        if (!element) throw new Error(`Missing ${selector}`);
+        return element;
+      };
+      const assert = (condition, message) => { if (!condition) throw new Error(message); };
+      const change = (selector, value, type = "change") => {
+        get(selector).value = value;
+        get(selector).dispatchEvent(new frame.Event(type, {bubbles: true}));
+      };
+      const field = (id, name) => `[data-button="${id}"] [data-field="${name}"]`;
+      const action = (id, name) => get(`[data-button="${id}"] [data-action="${name}"]`);
+      const feedback = id => get(`[data-button="${id}"] [data-action-status]`);
+      const idle = async () => {
+        for (let i = 0; i < 200 && get("#connect").disabled; i++) await new Promise(resolve => setTimeout(resolve, 10));
+        assert(!get("#connect").disabled, "Operation completed");
+      };
+      const configs = Array.from({length: 6}, (_, id) => frame.readCard(id));
+      let reads = 0, writes = 0, hold = true, release, fail = false;
+      const input = {id: "qbox-in", name: "QBOX V2 MIDI", state: "connected", manufacturer: "QBOX"};
+      const output = {id: "qbox-out", name: "QBOX V2 MIDI", state: "connected", manufacturer: "QBOX", send(message) {
+        assert(message[0] === 0xf0 && message.at(-1) === 0xf7 &&
+          (message.slice(1, -1).reduce((sum, byte) => sum + byte, 0) & 127) === 0, "Valid SysEx request");
+        const id = message[7];
+        if (message[5] === 0x11) {
+          if (!fail) { configs[id] = frame.decodeConfig(message.slice(8, -2)); writes++; }
+        } else { assert(message[5] === 0x10, "Only configuration read/write messages"); reads++; }
+        const payload = [0x7d, 0x51, 0x42, 1, 0x20, message[6], fail ? 2 : 0, id, ...frame.encodeConfig(configs[id])];
+        const reply = () => input.onmidimessage?.({data: [0xf0, ...payload, frame.checksum(payload), 0xf7]});
+        if (hold) release = reply; else setTimeout(reply, 10);
+      }};
+      Object.defineProperty(frame.navigator, "requestMIDIAccess", {configurable: true,
+        value: async () => ({inputs: new Map([[input.id, input]]), outputs: new Map([[output.id, output]])})});
+      await frame.connectMidi();
+      assert(get("#connect").getAttribute("aria-busy") === "true", "Batch read processing feedback");
+      hold = false; release();
+      await idle();
+      assert(reads === 6 && get("#connect").dataset.result === "success", "Initial six-button read preserved");
+      assert(get("#dirty-status").textContent.includes("均已保存"), "Known saved state after read");
+      assert(!doc.querySelector(".intro") && get("#language").tagName === "SELECT", "Compact header and unified language control");
+      assert(frame.getComputedStyle(get(field(0, "note.note"))).fontSize === "15px",
+        "Control text matches OSC sizing rather than inheriting the smaller label font");
+      assert(get("#status").getBoundingClientRect().top >= get("#connect").getBoundingClientRect().bottom,
+        "Desktop connection feedback below its button");
+      assert(doc.querySelectorAll("#notes li:not([hidden])").length === 10, "Mode-relevant numbered notes");
+      get('a[href="#help-4"]').click();
+      assert(get("#help-4").matches(":target") &&
+        frame.getComputedStyle(get("#help-4")).color === "rgb(255, 218, 68)", "Footnote navigation and highlight");
+      frame.scrollTo(0, 0);
+      change(field(0, "note.note"), "65", "input");
+      assert(action(0, "save").hasAttribute("data-dirty") && get("#connect").hasAttribute("data-dirty") &&
+        get("#dirty-status").textContent.includes("1/6"), "Card and batch unsaved indicators");
+      change(field(0, "note.note"), "60", "input");
+      assert(!action(0, "save").hasAttribute("data-dirty") && !get("#connect").hasAttribute("data-dirty"),
+        "Revert restores saved state");
+      change(field(0, "program.program"), "", "input");
+      assert(action(0, "save").hasAttribute("data-dirty"), "Empty required zero-valued field is not falsely clean");
+      action(0, "save").click(); await idle();
+      assert(writes === 0 && action(0, "save").dataset.result === "error", "Empty required field cannot be silently saved as zero");
+      change(field(0, "program.program"), "0", "input");
+      change(field(0, "note.note"), "65", "input");
+      hold = true; action(0, "save").click();
+      assert(action(0, "save").getAttribute("aria-busy") === "true" && feedback(0).textContent.includes("保存"),
+        "Save processing feedback belongs to its card");
+      hold = false; release(); await idle();
+      assert(writes === 1 && configs[0].note.note === 65 && configs[1].note.note === 61, "Save only changes selected button");
+      assert(action(0, "save").dataset.result === "success" && !action(0, "save").hasAttribute("data-dirty"),
+        "Successful save clears unsaved state");
+      change(field(0, "type"), "3");
+      change(field(0, "msc.cue"), "1.2", "input");
+      change(field(0, "msc.command"), "8");
+      assert(get(field(0, "msc.cue")).readOnly && get(field(0, "msc.cue")).value === "1.2", "Inactive Cue retained");
+      assert(get(field(0, "msc.cue")).closest("label").querySelector('a[href="#help-8"]'), "Cue status retains footnote");
+      change(field(0, "type"), "0");
+      assert(get(field(0, "note.note")).value === "65", "Message type switching preserves other parameters");
+      assert([...get('[data-button="0"]').querySelectorAll("[data-params][hidden]")]
+        .every(section => section.getBoundingClientRect().height === 0), "Inactive types reserve no card height");
+      fail = true; action(0, "save").click(); await idle();
+      assert(action(0, "save").dataset.result === "error" && feedback(0).dataset.state === "error" &&
+        action(0, "save").hasAttribute("data-dirty"), "Save failure remains explicit and unsaved");
+      fail = false;
+      action(0, "read").click(); await idle();
+      assert(action(0, "read").dataset.result === "success" && !action(0, "save").hasAttribute("data-dirty"),
+        "Read explicitly discards selected draft");
+      change(field(0, "note.note"), "70", "input");
+      configs[0].msc.commandFormat = 2;
+      frame.synchronizeButtons(); await idle();
+      assert(get(field(0, "note.note")).value === "70" && get(field(0, "msc.commandFormat")).value === "2",
+        "Reconnect preserves draft and updates untouched device Format");
+      action(0, "save").click(); await idle();
+      assert(configs[0].note.note === 70 && configs[0].msc.commandFormat === 2, "Other device Format survives save");
+      const before = Array.from({length: 6}, (_, id) => JSON.stringify(frame.readCard(id)));
+      fail = true; frame.synchronizeButtons(); await idle();
+      assert(before.every((config, id) => config === JSON.stringify(frame.readCard(id))) &&
+        get("#status").dataset.state === "error", "Failed batch read does not partially update cards");
+      fail = false;
+      change("#language", "en");
+      assert(get("#help-8").textContent.includes("ASCII") && get('a[href="#help-4"]').getAttribute("aria-label") === "Read note 4",
+        "Bilingual notes and accessibility labels");
+      iframe.style.width = "320px";
+      await new Promise(resolve => frame.requestAnimationFrame(resolve));
+      assert(doc.documentElement.scrollWidth <= frame.innerWidth &&
+        get("#status").getBoundingClientRect().left > get("#connect").getBoundingClientRect().right,
+        "320px English layout and right-side feedback");
+      change("#language", "zh");
+      assert(doc.documentElement.scrollWidth <= frame.innerWidth, "320px Chinese layout");
+      result.textContent = "PASS";
+    } catch (error) {
+      result.textContent = "FAIL: " + error.message;
+      console.error(error);
+    }
+  });
+</script>

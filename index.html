@@ -9,7 +9,7 @@
     :root {
       color-scheme: dark;
       font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #080d1c;
+      background: #000;
       color: #d7d9de;
       --panel: #151d30;
       --panel-raised: #1c2a40;
@@ -18,13 +18,14 @@
       --accent: #73ddef;
       --accent-strong: #55cbe1;
       --danger: #ff8290;
+      --warning: #ffda44;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-width: 320px;
       min-height: 100vh;
-      background: #080d1c;
+      background: #000;
       isolation: isolate;
     }
     body::before {
@@ -55,6 +56,40 @@
       background: #101b2c;
     }
     button { cursor: pointer; }
+    select {
+      appearance: none; cursor: pointer;
+      background-image: linear-gradient(45deg, transparent 50%, #9dddea 50%), linear-gradient(135deg, #9dddea 50%, transparent 50%), linear-gradient(120deg, #1b2b40, #101b2c);
+      background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%, 0 0;
+      background-size: 5px 5px, 5px 5px, 100% 100%; background-repeat: no-repeat;
+      box-shadow: inset 0 1px #ffffff0c; transition: border-color .15s, box-shadow .15s;
+    }
+    select:hover { border-color: #83c7d9; }
+    select option { background: #172638; color: #d7e5f3; }
+    @supports (appearance: base-select) {
+      select, select::picker(select) { appearance: base-select; }
+      select::picker-icon { display: none; }
+      select::picker(select) {
+        box-sizing: border-box; inline-size: anchor-size(self-inline); max-inline-size: anchor-size(self-inline);
+        justify-self: start; margin-block: 4px; padding: 4px; max-block-size: min(320px, 70vh);
+        border: 1px solid #6cc8db80; border-radius: 10px; background: #172638; color: #d7e5f3;
+        box-shadow: 0 12px 28px #0007, inset 0 1px #ffffff0c;
+      }
+      select option { padding: 8px 10px; border-radius: 6px; white-space: normal; overflow-wrap: anywhere; }
+      select option::checkmark { order: 1; margin-inline-start: auto; color: #a4eff9; }
+      select option:checked { color: #a4eff9; background: #214656; }
+      select option:hover, select option:focus-visible { color: #d7fbff; background: #31556b; outline: none; }
+    }
+    button { transition: background .15s, border-color .15s, transform .1s; }
+    button:enabled:hover { background-color: #22384c; border-color: #83c7d9; }
+    button:enabled:active { transform: translateY(2px); background-color: #31556b; box-shadow: inset 0 2px 6px #0006; }
+    button[data-dirty] { color: var(--warning); border-color: #ffda4499; }
+    button[data-result="success"] { box-shadow: inset 0 0 0 1px #78dca8; }
+    button[data-result="error"] { box-shadow: inset 0 0 0 1px #ff916d; }
+    button[aria-busy="true"]::after {
+      content: ""; display: inline-block; width: 12px; height: 12px; margin-left: 8px; vertical-align: middle;
+      border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
     button:disabled, select:disabled, input:disabled { opacity: .48; cursor: not-allowed; }
     button:focus-visible, select:focus-visible, input:focus-visible {
       outline: 2px solid var(--accent);
@@ -63,93 +98,100 @@
     .shell { max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }
     .topbar {
       display: flex; justify-content: space-between; align-items: center; gap: 20px;
-      padding: 12px 20px; margin-bottom: 48px; color: #c3c3c3; border: 1px solid #aebdd34d;
+      padding: 12px 20px; margin-bottom: 24px; color: #c3c3c3; border: 1px solid #aebdd34d;
       border-radius: 24px; background: linear-gradient(110deg, #ffffff14, #72ccdb0d);
       box-shadow: inset 0 1px #ffffff18, 0 12px 32px #0000001f;
     }
-    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
     .brand-mark { display: block; width: 70px; height: auto; }
     .eyebrow { text-transform: uppercase; letter-spacing: .16em; font-size: .72rem; font-weight: 800; }
     h1 { margin: 1px 0 0; font-size: 1.18rem; letter-spacing: .02em; }
-    .language-menu { position: relative; z-index: 1; }
-    .language { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 110px; padding: 7px 11px; background: #233248cc; font-size: .8rem; font-weight: 750; }
-    .language::after { content: "▾"; }
-    .language-options { position: absolute; top: 100%; right: 0; width: 100%; padding-top: 4px; }
-    .language-options[hidden] { display: none; }
-    .language-option { width: 100%; padding: 8px 11px; text-align: left; background: #202c42; font-size: .8rem; }
-    .language-option:hover, .language-option:focus-visible { background: #33435d; }
-    .intro { margin-bottom: 32px; }
-    .intro h2 { margin: 0 0 12px; color: #c3c3c3; font-size: clamp(1.55rem, 2.8vw, 2.2rem); line-height: 1.12; letter-spacing: -.045em; }
-    .intro p { max-width: 720px; margin: 0; color: var(--muted); line-height: 1.7; }
+    .language { width: 110px; padding: 7px 11px; background-color: #233248cc; font-size: .8rem; font-weight: 750; }
     .connection {
-      display: grid; grid-template-columns: minmax(210px, 1fr) minmax(210px, 1fr) auto;
-      align-items: end; gap: 14px; padding: 18px; margin-bottom: 18px;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: start; gap: 14px; padding: 18px; margin-bottom: 18px;
       border: 1px solid var(--border); border-radius: 20px;
       background: linear-gradient(120deg, #ffffff12, #8ecfe20d);
       box-shadow: inset 0 1px #ffffff12, 0 14px 36px #0000001c;
     }
-    .field-label { display: block; color: #cbd7e8; font-size: .8rem; font-weight: 650; }
-    .connection select { display: block; width: 100%; margin-top: 7px; padding: 10px 12px; }
-    .wifi-editor .connection { display: flex; justify-content: flex-end; }
+    .field-label { display: block; min-width: 0; color: #cbd7e8; font-size: .8rem; font-weight: 650; }
+    .connection select { display: block; width: 100%; min-width: 0; margin-top: 7px; padding: 10px 32px 10px 12px; }
+    .wifi-editor .connection { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .wifi-editor .connection label { display: none; }
-    .primary, .secondary { min-height: 42px; padding: 9px 15px; font-weight: 750; transition: .16s ease; }
-    .primary { color: #081426; border-color: #c4f6ff80; background: linear-gradient(110deg, #a2b3ff, #65ddec); }
-    .primary:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
-    .secondary { background: #273950b8; }
-    .secondary:hover:not(:disabled) { border-color: #9bc0d6; background: #334a63; }
-    .status {
-      display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 11px 14px;
-      margin: 0 0 24px; color: var(--muted); border: 1px solid var(--border);
-      border-radius: 14px; background: #121b2bd9; overflow-wrap: anywhere;
-    }
-    .status::before { content: ""; flex: 0 0 8px; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: #7d8ba2; }
-    .status[data-state="ok"]::before { background: var(--accent); box-shadow: 0 0 12px #73ddef99; }
-    .status[data-state="error"] { color: #ffc2c8; }
-    .status[data-state="error"]::before { background: var(--danger); }
+    .wifi-summary { align-self: center; color: var(--muted); font-size: .9rem; }
+    .primary, .secondary { min-height: 42px; padding: 9px 15px; font-weight: 650; }
+    .batch-action { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; }
+    .actions { display: flex; align-items: center; gap: 4px; }
+    .actions button { flex: 1; min-width: 0; }
+    .batch-feedback, .card-status { margin: 0; min-width: 0; color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
+    .batch-feedback p { margin: 0; }
+    [data-state="error"], [data-warning] { color: var(--warning); }
     .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin: 0 0 13px; }
     .section-heading h3 { margin: 0; font-size: 1.2rem; letter-spacing: -.02em; }
     .section-heading span { color: var(--muted); font-size: .8rem; }
-    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 16px; }
     .card {
-      display: grid; grid-template-areas: "head" "params" "actions"; grid-template-rows: auto 1fr auto;
+      display: grid; grid-template-areas: "head" "type" "params" "actions" "saved" "feedback"; grid-template-rows: auto auto 1fr auto auto auto;
       min-width: 0; padding: 20px; border: 1px solid var(--border); border-radius: 20px;
       background: linear-gradient(145deg, #ffffff16, #879dd80b);
       box-shadow: inset 0 1px #ffffff12, 0 14px 36px #0000001c;
     }
+    .card[data-dirty] { border-color: #ffda4480; }
     .card-head { grid-area: head; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
     .button-name { display: flex; align-items: center; gap: 10px; }
     .button-number { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #6cc8db66; border-radius: 12px; color: #a4eff9; background: #214656a6; font-weight: 800; }
     .button-name strong { display: block; font-size: .96rem; }
     .button-name small { color: var(--muted); font-size: .76rem; }
-    .type-label { flex: none; width: 208px; max-width: 100%; }
-    .type-select { display: block; width: 100%; padding: 8px 10px; }
-    .params { grid-area: params; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 11px; }
-    .params[hidden] { display: grid; visibility: hidden; }
+    .type-label { grid-area: type; margin-bottom: 11px; color: var(--muted); font-size: .75rem; }
+    .type-select { display: block; width: 100%; margin-top: 5px; padding: 9px 32px 9px 10px; }
+    .params { grid-area: params; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 11px 12px; }
+    .params[hidden] { display: none; }
     .params .field-label { color: var(--muted); font-size: .75rem; }
     .params input, .params select { display: block; width: 100%; min-width: 0; margin-top: 5px; padding: 9px 10px; }
+    .type-select, .params input, .params select, .connection select, .wifi-password-form input, .wifi-password-form select {
+      font-size: 1rem; font-weight: 400;
+    }
+    .params select { padding-right: 32px; }
     .params input[readonly] { opacity: .55; }
     .cc-warning { margin: 0; color: #f0c77b; font-size: .75rem; }
     .wide { grid-column: 1 / -1; }
-    .card-actions { grid-area: actions; display: flex; gap: 9px; margin-top: 15px; }
-    .card-actions button { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 7px 12px; font-size: .84rem; }
+    .card-actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+    .card-actions button { min-width: 0; padding: 9px 14px; }
+    .card-status { margin-top: 8px; font-size: .78rem; }
+    [data-saved-status] { grid-area: saved; }
+    [data-action-status] { grid-area: feedback; }
+    [data-action-status]:empty { display: none; }
     .wifi-settings { margin: 0 0 18px; padding: 20px; border: 1px solid var(--border); border-radius: 20px; background: linear-gradient(120deg, #ffffff12, #8ecfe20d); box-shadow: inset 0 1px #ffffff12, 0 14px 36px #0000001c; }
     .wifi-settings[hidden] { display: none; }
     .wifi-settings summary { cursor: pointer; font-weight: 750; }
-    .wifi-password-form { display: grid; gap: 12px; max-width: 420px; margin-top: 14px; }
+    .wifi-password-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
     .wifi-password-form input, .wifi-password-form select { display: block; width: 100%; margin-top: 5px; padding: 9px 10px; }
+    .wifi-password-form select { padding-right: 32px; }
     .wifi-settings p { margin: 0; color: var(--muted); font-size: .8rem; }
     .wifi-settings .wifi-reset-hint { margin-top: 14px; }
-    .wifi-settings [data-state="error"] { color: var(--danger); }
+    .wifi-settings [data-state="error"] { color: var(--warning); }
     .wifi-settings [data-state="ok"] { color: var(--accent); }
-    .note { margin: 22px 0 0; color: var(--muted); font-size: .8rem; }
-    .note strong { color: #c1ccdf; }
+    .note-ref { margin-left: 4px; font-size: .7rem; line-height: 1; vertical-align: super; }
+    .note-ref a { color: var(--accent); text-decoration: none; padding: 2px; border-radius: 3px; }
+    .note-ref a:hover, .note-ref a:focus-visible { color: var(--warning); outline: 1px solid currentColor; }
+    .notes { margin-top: 30px; border-top: 1px solid var(--border); padding-top: 18px; }
+    .notes h2 { font-size: 1rem; margin: 0 0 12px; }
+    .notes ol { margin: 0; padding-left: 24px; }
+    .notes li { padding: 9px 12px; margin-bottom: 6px; border-radius: 8px; color: var(--muted); font-size: .8rem; scroll-margin-top: 24px; overflow-wrap: anywhere; }
+    .notes li:target { color: var(--warning); background: #ffda4415; outline: 1px solid #ffda4480; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
     footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; color: #a1afc5; font-size: .75rem; }
+    @media (max-width: 850px) {
+      .connection, .wifi-editor .connection { grid-template-columns: 1fr; }
+      .batch-action { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: 12px; }
+      .actions button { padding: 10px 8px; font-size: .82rem; }
+    }
     @media (max-width: 700px) {
       .shell { padding: 20px 16px 42px; }
       .connection { grid-template-columns: 1fr; }
       .connection .primary { width: 100%; }
       .grid { grid-template-columns: 1fr; }
-      .topbar { padding: 10px 14px; margin-bottom: 32px; }
+      .topbar { padding: 10px 14px; margin-bottom: 20px; }
       .editor-title-detail { display: block; }
       .params input, .params select, .type-select, .connection select, .wifi-password-form input, .wifi-password-form select { font-size: 16px; }
     }
@@ -173,63 +215,56 @@
       <img class="brand-mark" src="logo.png?v=2" width="210" height="120" alt="QBOX">
       <div><div class="eyebrow" data-i18n="eyebrow">QBOX Series</div><h1><span>QBOX V2</span> <span class="editor-title-detail" data-i18n="editorTitle">MIDI Editor</span></h1></div>
     </div>
-    <div class="language-menu" id="language-menu">
-      <button class="language" id="language" type="button" aria-label="切换网页语言" data-i18n-aria-label="languageSwitch" aria-expanded="false" aria-controls="language-options">中文</button>
-      <div class="language-options" id="language-options" hidden>
-        <button class="language-option" id="language-option" type="button" lang="en">English</button>
-      </div>
-    </div>
+    <label class="sr-only" for="language" data-i18n="languageSwitch">切换网页语言</label>
+    <select class="language" id="language"><option value="zh">中文</option><option value="en">English</option></select>
   </header>
 
-  <section class="intro">
-    <h2 data-i18n="heroTitle">Make every button yours.</h2>
-    <p data-i18n="heroText">通过浏览器直接配置六个 USB-MIDI 按键。切换消息类型时，各类型参数会分别保留；保存后配置写入设备，可在重启后再次读取。</p>
-  </section>
-
   <section class="connection" aria-label="MIDI connection" data-i18n-aria-label="connectionRegion">
-    <label class="field-label"><span data-i18n="midiInput">设备输入端口</span>
+    <label class="field-label"><span data-i18n="midiInput">设备输入端口</span><sup class="note-ref"><a href="#help-1">1</a></sup>
       <select id="input"><option value="">连接后选择设备</option></select>
     </label>
-    <label class="field-label"><span data-i18n="midiOutput">设备输出端口</span>
+    <label class="field-label"><span data-i18n="midiOutput">设备输出端口</span><sup class="note-ref"><a href="#help-1">1</a></sup>
       <select id="output"><option value="">连接后选择设备</option></select>
     </label>
-    <button class="primary" id="connect" type="button" data-i18n="connectButton">连接 MIDI 设备</button>
+    <div class="wifi-summary" hidden><span data-i18n="wifiConnection">USB-MIDI · Wi-Fi 配置</span><sup class="note-ref"><a href="#help-1">1</a></sup></div>
+    <div class="batch-action">
+      <div class="actions"><button class="secondary" id="connect" type="button" data-i18n="connectButton">连接 MIDI 设备</button><sup class="note-ref"><a href="#help-9">9</a></sup></div>
+      <div class="batch-feedback"><p id="status" role="status" aria-live="polite" data-state="idle"></p><p id="dirty-status" role="status"></p></div>
+    </div>
   </section>
-  <p class="status" id="status" role="status" aria-live="polite" data-state="idle">连接 QBOX V2 并选择对应的 MIDI 输入与输出端口。</p>
   <section class="wifi-settings" id="wifi-settings" hidden>
     <details>
-      <summary data-i18n="wifiPasswordTitle">修改Wi-Fi密码</summary>
+      <summary><span data-i18n="wifiPasswordTitle">修改Wi-Fi密码</span><sup class="note-ref"><a href="#help-13">13</a></sup></summary>
       <form class="wifi-password-form" id="wifi-password-form" novalidate>
-        <label class="field-label"><span data-i18n="wifiSecurityLabel">Wi-Fi 安全模式</span>
+        <label class="field-label wide"><span data-i18n="wifiSecurityLabel">Wi-Fi 安全模式</span><sup class="note-ref"><a href="#help-11">11</a></sup>
           <select id="wifi-security" disabled>
             <option value="0">WPA2-Personal</option>
             <option value="1">WPA3-Personal</option>
           </select>
         </label>
-        <p data-i18n="wifiSecurityHint">只有支持 WPA3 的设备才能连接 WPA3-Personal。下次开启热点时生效。</p>
-        <p id="wifi-security-current"></p>
-        <button class="secondary" id="wifi-security-retry" type="button" data-i18n="wifiSecurityRetry" hidden>重新读取安全模式</button>
-        <p id="wifi-security-status" role="status" aria-live="polite"></p>
-        <p data-i18n="wifiPasswordHint">新密码为 8–63 个可打印 ASCII 字符；两栏留空则保留现有密码。设置下次开启热点时生效，SSID 不变。</p>
-        <label class="field-label"><span data-i18n="wifiNewPassword">新密码</span>
+        <p class="wide" id="wifi-security-current"></p>
+        <button class="secondary wide" id="wifi-security-retry" type="button" data-i18n="wifiSecurityRetry" hidden>重新读取安全模式</button>
+        <p class="wide" id="wifi-security-status" role="status" aria-live="polite"></p>
+        <label class="field-label"><span data-i18n="wifiNewPassword">新密码</span><sup class="note-ref"><a href="#help-12">12</a></sup>
           <input id="wifi-password" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="63">
         </label>
-        <label class="field-label"><span data-i18n="wifiConfirmPassword">确认新密码</span>
+        <label class="field-label"><span data-i18n="wifiConfirmPassword">确认新密码</span><sup class="note-ref"><a href="#help-12">12</a></sup>
           <input id="wifi-password-confirm" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="63">
         </label>
-        <button class="secondary" type="submit" data-i18n="wifiSavePassword" disabled>保存Wi-Fi密码及选项</button>
-        <p id="wifi-password-status" role="status" aria-live="polite"></p>
+        <div class="batch-action wide">
+          <div class="actions"><button class="secondary" type="submit" data-i18n="wifiSavePassword" disabled>保存Wi-Fi密码及选项</button></div>
+          <p class="batch-feedback" id="wifi-password-status" role="status" aria-live="polite"></p>
+        </div>
       </form>
     </details>
-    <p class="wifi-reset-hint" data-i18n="wifiPasswordReset">忘记密码时，同时按住按键 4、5、6 共 5 秒，恢复初始密码及 WPA2 并重启热点；这三个按键仍会发送 MIDI。</p>
   </section>
   <div class="section-heading">
     <h3 data-i18n="assignmentsTitle">Button assignments</h3>
-    <span data-i18n="gpioSummary">GPIO 5–10 · 每个按键独立配置</span>
+    <div><span data-i18n="gpioSummary">GPIO 5–10 · 每个按键独立配置</span><sup class="note-ref"><a href="#help-2">2</a></sup></div>
   </div>
   <section class="grid" id="buttons" aria-label="Six configurable MIDI buttons" data-i18n-aria-label="buttonsRegion"></section>
 
-  <p class="note"><strong data-i18n="connectionTipsTitle">连接提示：</strong><span data-i18n="connectionTips">需要支持 Web MIDI 与 SysEx 的 Chromium 浏览器，并允许本页面访问 MIDI。若 DAW 正占用设备端口，请先关闭或释放该端口。MSC Cue 为最多 32 个可打印 ASCII 字符的可选字段。固件在线检测与升级暂不包含在本版本中。</span></p>
+  <section class="notes" aria-labelledby="notes-title"><h2 id="notes-title" data-i18n="notesTitle">角标说明</h2><ol id="notes"></ol></section>
   <footer><span data-i18n="footerLeft">QBOX V2 · MIDI Configuration</span><span data-i18n="footerRight">本页面仅通过 USB-MIDI 与设备通信</span></footer>
 </main>
 <script>
@@ -239,17 +274,13 @@ const TRANSLATIONS = {
     title: "QBOX V2 — MIDI 编辑器",
     eyebrow: "QBOX Series",
     editorTitle: "MIDI 编辑器",
-    switchToEnglish: "English",
-    switchToChinese: "中文",
     languageSwitch: "切换网页语言",
     initialPortPrompt: "连接后选择设备",
-    heroTitle: "让每个按键都由你定义。",
-    heroText: "通过浏览器直接配置六个 USB-MIDI 按键。切换消息类型时，各类型参数会分别保留；保存后配置写入设备，可在重启后再次读取。",
     connectionRegion: "MIDI 连接",
     midiInput: "设备输入端口",
     midiOutput: "设备输出端口",
     connectButton: "连接 MIDI 设备",
-    initialStatus: "连接 QBOX V2，然后点击连接并授权 MIDI 与 SysEx。",
+    initialStatus: "连接并授权 MIDI / SysEx",
     assignmentsTitle: "按键映射",
     gpioSummary: "GPIO 5–10 · 每个按键独立配置",
     buttonsRegion: "六个可配置 MIDI 按键",
@@ -260,18 +291,18 @@ const TRANSLATIONS = {
     actionCC: "Control Change",
     actionProgram: "Program Change",
     actionMSC: "MIDI Show Control",
-    midiChannel: "MIDI 通道（1–16）",
-    noteNumber: "音符（0–127）",
-    velocity: "力度（1–127）",
-    controller: "控制器编号（0–127）",
-    pressValue: "按下时的值（0–127）",
-    programNumber: "Program 编号（0–127）",
-    deviceId: "Device ID（0–127）",
+    midiChannel: "MIDI 通道",
+    noteNumber: "音符",
+    velocity: "力度",
+    controller: "控制器编号",
+    pressValue: "按下值",
+    programNumber: "Program 编号",
+    deviceId: "Device ID",
     format: "Format",
     otherFormat: "设备现有 Format：0x{format}",
     mscCommand: "MSC 命令",
-    cue: "Cue（可选 · 最多 32 个 ASCII 字符）",
-    cueInactive: "Cue 已保留；此命令不会发送 Cue",
+    cue: "Cue",
+    cueInactive: "Cue（不发送）",
     cuePlaceholder: "例如：1.2.3",
     ccModeWarning: "{controller} 是通道模式消息，可能影响整个通道；不建议用于普通控制。",
     ccParameterWarning: "{controller} 用于数据输入或 RPN/NRPN 参数选择，可能改变设备参数。",
@@ -279,7 +310,6 @@ const TRANSLATIONS = {
     ccAssignedWarning: "{controller} 有常见或特定用途，可能与设备功能冲突。请确认接收设备的映射。",
     read: "读取",
     save: "保存到设备",
-    connectionTipsTitle: "连接提示：",
     connectionTips: "需要支持 Web MIDI 与 SysEx 的 Chromium 浏览器，并允许本页面访问 MIDI。若 DAW 正占用设备端口，请先关闭或释放该端口。MSC 新增命令需要新版固件；ALL_OFF 会关闭目标设备的所有功能和输出，请勿在正式演出中测试。固件在线检测与升级暂不包含在本版本中。",
     footerLeft: "QBOX V2 · MIDI 配置",
     footerRight: "本页面仅通过 USB-MIDI 与设备通信",
@@ -295,8 +325,8 @@ const TRANSLATIONS = {
     permissionDenied: "浏览器未允许 MIDI 和 SysEx 访问，请在站点设置中授权后重试。",
     permissionCheckFailed: "无法自动检查 MIDI 权限，请点击连接：{error}",
     readingAll: "正在读取全部按键：{number}/6……",
-    readAllSuccess: "设备已连接，已读取全部六个按键。",
-    readAllPreserved: "设备已连接；已保留未保存的编辑。需要覆盖时请点击对应按键的读取。",
+    readAllSuccess: "六按键定义已重读",
+    readAllPreserved: "六键已读取 · 未保存编辑已保留",
     readAllFailed: "读取按键 {number} 失败：{error} 未更新任何按键，请检查设备后重试连接。",
     reading: "正在读取按键 {number} 的设备配置……",
     saving: "正在保存按键 {number} 的设备配置……",
@@ -315,8 +345,7 @@ const TRANSLATIONS = {
     cueLength: "设备回复的长度与 Cue 字段不一致。",
     invalidConfig: "请检查当前按键的参数；Cue 只能包含可打印 ASCII 字符。",
     portChanged: "MIDI 端口状态发生变化，请重新选择端口。",
-    wifiHero: "通过设备热点配置六个 MIDI 按键。保存后配置写入设备，并在重启后保留。",
-    wifiConnect: "重新读取全部按键",
+    wifiConnect: "重读六按键定义",
     wifiTips: "热点在网页无操作 45 秒后关闭。按住按键 1、2、3 共 2 秒可重新开启；这三个按键仍会发送 MIDI。MSC ALL_OFF 可能关闭目标设备输出，请勿在正式演出中测试。固件在线检测与升级暂不包含在本版本中。",
     wifiFooter: "本页面通过 QBOX Wi-Fi 热点通信",
     wifiOffline: "无法连接设备热点。请按住按键 1、2、3 共 2 秒，重新连接热点并重新打开网页；未保存的编辑仍在当前页面。",
@@ -341,22 +370,33 @@ const TRANSLATIONS = {
     wifiPasswordSaved: "Wi-Fi 设置已保存，下次开启热点时生效。",
     wifiPasswordFailed: "Wi-Fi 设置保存失败，请检查热点连接后重试。",
     wifiPasswordStorageError: "设备无法保存 Wi-Fi 设置，请检查固件日志后重试。",
+    notesTitle: "角标说明", noteLink: "查看说明 {number}",
+    typeHint: "六键独立配置。切换消息类型时，各类型参数分别保留；MIDI 与 OSC 的保存配置互不影响。",
+    channelHint: "MIDI 通道范围 1–16，设备报文中从 0 开始编码。MSC 不使用 MIDI 通道。",
+    noteHint: "音符范围 0–127，力度范围 1–127。按下发送 Note On，释放发送 Note Off。",
+    ccHint: "控制器和按下值范围 0–127。非推荐编号会提示但不会阻止保存；通道模式、RPN/NRPN、LSB 或常用映射可能影响接收设备其他功能。",
+    programHint: "Program 范围 0–127。部分软件从 1 开始显示，原始值 0 可能显示为 1。",
+    mscHint: "Device ID 范围 0–127。Format 与目标设备匹配：All-Types 7F、General Lighting 01、General Sound 10。其他已有 Format 会保留。ALL_OFF 可能关闭目标设备所有输出，请勿在正式演出中测试。",
+    cueHint: "Cue 可留空，最多 32 个可打印 ASCII 字符。仅 GO、STOP、RESUME 发送 Cue；其他命令保留但不发送该字段。",
+    readHint: "连接后自动读取六键；重连保留未保存编辑。单键读取会放弃该键草稿。黄色提示表示仍有未保存定义。",
+    saveHint: "保存此键的所有 MIDI 类型参数到设备，其他按键不受影响。未保存时实体按键和重启仍使用原定义；须释放对应按键后保存。Wi-Fi 冲突时先重新读取。",
+    wifiConnection: "USB-MIDI · Wi-Fi 配置",
+    keyUnknown: "尚未读取设备定义", keyDirty: "未保存 · 实体按键仍使用原定义", keySaved: "与设备已保存定义一致",
+    savePending: "保存此按键 *", saveKey: "保存此按键", readingButton: "读取中…", savingButton: "保存中…",
+    dirtyCount: "未保存定义：{number}/6", allSaved: "六按键定义均已保存", saveUnknown: "按键保存状态尚未确认",
+    connectingButton: "连接中…",
   },
   en: {
     title: "QBOX V2 — MIDI Editor",
     eyebrow: "QBOX Series",
     editorTitle: "MIDI Editor",
-    switchToEnglish: "English",
-    switchToChinese: "中文",
     languageSwitch: "Switch page language",
     initialPortPrompt: "Connect to select a device",
-    heroTitle: "Make every button yours.",
-    heroText: "Configure all six USB-MIDI buttons in your browser. Each message type keeps its own settings when you switch types. Saved configurations live on the device and can be read again after reboot.",
     connectionRegion: "MIDI connection",
     midiInput: "Device input port",
     midiOutput: "Device output port",
     connectButton: "Connect MIDI device",
-    initialStatus: "Connect QBOX V2, then click Connect and grant MIDI and SysEx access.",
+    initialStatus: "Connect and allow MIDI / SysEx",
     assignmentsTitle: "Button assignments",
     gpioSummary: "GPIO 5–10 · Configure each button independently",
     buttonsRegion: "Six configurable MIDI buttons",
@@ -367,18 +407,18 @@ const TRANSLATIONS = {
     actionCC: "Control Change",
     actionProgram: "Program Change",
     actionMSC: "MIDI Show Control",
-    midiChannel: "MIDI Channel (1–16)",
-    noteNumber: "Note (0–127)",
-    velocity: "Velocity (1–127)",
-    controller: "Controller (0–127)",
-    pressValue: "Press value (0–127)",
-    programNumber: "Program (0–127)",
-    deviceId: "Device ID (0–127)",
+    midiChannel: "MIDI Channel",
+    noteNumber: "Note",
+    velocity: "Velocity",
+    controller: "Controller",
+    pressValue: "Press value",
+    programNumber: "Program",
+    deviceId: "Device ID",
     format: "Format",
     otherFormat: "Existing device format: 0x{format}",
     mscCommand: "MSC command",
-    cue: "Cue (optional · max 32 ASCII characters)",
-    cueInactive: "Cue retained; this command does not send it",
+    cue: "Cue",
+    cueInactive: "Cue (not sent)",
     cuePlaceholder: "e.g. 1.2.3",
     ccModeWarning: "{controller} is a channel mode message and may affect the whole channel; avoid using it as a general control.",
     ccParameterWarning: "{controller} is used for data entry or RPN/NRPN selection and may change device parameters.",
@@ -386,7 +426,6 @@ const TRANSLATIONS = {
     ccAssignedWarning: "{controller} has common or specific uses and may conflict with device functions. Check the receiver's mapping.",
     read: "Read",
     save: "Save to device",
-    connectionTipsTitle: "Connection tips: ",
     connectionTips: "Use a Chromium browser with Web MIDI and SysEx support, and grant this page MIDI access. If a DAW is using the device port, close it or release the port first. The new MSC commands require updated firmware; ALL_OFF turns off all functions and outputs on the target device, so do not test it during a live show. Online firmware detection and updates are not included in this version.",
     footerLeft: "QBOX V2 · MIDI Configuration",
     footerRight: "This page communicates with the device over USB-MIDI only",
@@ -402,8 +441,8 @@ const TRANSLATIONS = {
     permissionDenied: "MIDI and SysEx access is denied. Allow it in the site settings and try again.",
     permissionCheckFailed: "Could not check MIDI permission automatically. Click Connect: {error}",
     readingAll: "Reading all buttons: {number}/6…",
-    readAllSuccess: "Device connected; all six buttons have been read.",
-    readAllPreserved: "Device connected; unsaved edits were preserved. Use Read on a button to replace its edits.",
+    readAllSuccess: "All six definitions reloaded",
+    readAllPreserved: "Read completed · unsaved edits preserved",
     readAllFailed: "Could not read button {number}: {error}. No buttons were updated; check the device and reconnect.",
     reading: "Reading configuration for button {number}…",
     saving: "Saving configuration for button {number}…",
@@ -422,8 +461,7 @@ const TRANSLATIONS = {
     cueLength: "The response length does not match the Cue field.",
     invalidConfig: "Check the button settings. Cue must contain printable ASCII characters only.",
     portChanged: "MIDI port state changed. Select the ports again.",
-    wifiHero: "Configure all six MIDI buttons over the device hotspot. Saved settings remain on the device after restart.",
-    wifiConnect: "Read all buttons again",
+    wifiConnect: "Reload all six definitions",
     wifiTips: "The hotspot closes after 45 seconds without page interaction. Hold buttons 1, 2 and 3 for 2 seconds to reopen it; those buttons still send MIDI. MSC ALL_OFF may turn off the target's outputs; do not test it during a live show. Online firmware detection and updates are not included.",
     wifiFooter: "This page communicates over the QBOX Wi-Fi hotspot",
     wifiOffline: "Cannot reach the hotspot. Hold buttons 1, 2 and 3 for 2 seconds, reconnect and reopen the page; unsaved edits remain on this page.",
@@ -448,6 +486,21 @@ const TRANSLATIONS = {
     wifiPasswordSaved: "Wi-Fi settings saved. They take effect the next time the hotspot starts.",
     wifiPasswordFailed: "Could not save Wi-Fi settings. Check the hotspot connection and try again.",
     wifiPasswordStorageError: "The device could not save Wi-Fi settings. Check the firmware log and try again.",
+    notesTitle: "Numbered notes", noteLink: "Read note {number}",
+    typeHint: "Each button is independent. Message types keep their own parameters; saved MIDI and OSC configurations do not affect each other.",
+    channelHint: "MIDI channels range from 1 to 16; device messages encode them from 0. MSC does not use a MIDI channel.",
+    noteHint: "Notes range from 0 to 127 and velocity from 1 to 127. Press sends Note On; release sends Note Off.",
+    ccHint: "Controllers and press values range from 0 to 127. Warnings do not prevent saving. Channel mode, RPN/NRPN, LSB and common mappings may affect other receiver functions.",
+    programHint: "Programs range from 0 to 127. Some software displays them from 1, so raw value 0 may appear as 1.",
+    mscHint: "Device IDs range from 0 to 127. Match the target format: All-Types 7F, General Lighting 01 or General Sound 10. Other existing formats are preserved. ALL_OFF may turn off all target outputs; do not test it during a live show.",
+    cueHint: "Cue is optional, with up to 32 printable ASCII characters. Only GO, STOP and RESUME send it; other commands retain but do not send this field.",
+    readHint: "Connecting reads all six buttons; reconnecting preserves drafts. Reading one button discards its draft. Yellow indicates unsaved definitions.",
+    saveHint: "Save all MIDI type parameters for this button without changing other buttons. Unsaved edits do not change physical buttons or next boot. Release the button before saving; reread after a Wi-Fi conflict.",
+    wifiConnection: "USB-MIDI · Wi-Fi configuration",
+    keyUnknown: "Device definition not read", keyDirty: "Unsaved · physical button uses previous definition", keySaved: "Matches the saved device definition",
+    savePending: "Save this button *", saveKey: "Save this button", readingButton: "Reading…", savingButton: "Saving…",
+    dirtyCount: "Unsaved definitions: {number}/6", allSaved: "All six definitions are saved", saveUnknown: "Button save state is unconfirmed",
+    connectingButton: "Connecting…",
   },
 };
 const BUTTONS = Array.from({length: 6}, (_, id) => ({id, gpio: id + 5}));
@@ -479,9 +532,6 @@ const buttonConfigs = BUTTONS.map(({id}) => ({
 
 const connectButton = document.querySelector("#connect");
 const languageButton = document.querySelector("#language");
-const languageMenu = document.querySelector("#language-menu");
-const languageOptions = document.querySelector("#language-options");
-const languageOption = document.querySelector("#language-option");
 const inputSelect = document.querySelector("#input");
 const outputSelect = document.querySelector("#output");
 const statusElement = document.querySelector("#status");
@@ -505,9 +555,12 @@ let manualSelection = false;
 let rescanRequested = false;
 const dirtyButtons = new Set();
 const dirtyFormats = new Set();
+const savedConfigs = new Array(BUTTONS.length);
+const cardFeedbacks = new Array(BUTTONS.length);
+let activeOperation;
 let currentLanguage = "zh";
 let currentStatus = {key: "initialStatus", params: {}, state: "idle"};
-const wifiEditor = location.hostname === "192.168.4.1" && location.port === "8080";
+const wifiEditor = location.hostname === "192.168.99.1" && location.pathname === "/MIDI";
 const wifiSnapshots = new Array(BUTTONS.length);
 let wifiActivityTimer;
 let wifiLastSignal = 0;
@@ -533,9 +586,15 @@ function translate(key, params = {}) {
 }
 
 function setStatus(key, params = {}, state = "idle") {
+  if (activeOperation && ["reading", "saving", "readSuccess", "saveSuccess", "operationFailed"].includes(key)) {
+    cardFeedbacks[activeOperation.id] = {key, params, state};
+    renderCardFeedback(activeOperation.id);
+    return;
+  }
   currentStatus = {key, params, state};
   statusElement.textContent = translate(key, params);
   statusElement.dataset.state = state;
+  refreshSavedIndicators();
 }
 
 function localizedError(key, params = {}) {
@@ -545,23 +604,29 @@ function localizedError(key, params = {}) {
   return error;
 }
 
+function noteReference(number) {
+  return `<sup class="note-ref"><a href="#help-${number}" aria-label="${translate("noteLink", {number})}">${number}</a></sup>`;
+}
+
 function makeNumberField(name, labelKey, min, max, value) {
-  return `<label class="field-label"><span data-i18n="${labelKey}">${translate(labelKey)}</span><input data-field="${name}" type="number" min="${min}" max="${max}" step="1" value="${value}" required></label>`;
+  const note = name.endsWith("channel") ? 3 : name.startsWith("note.") ? 4 :
+    name.startsWith("cc.") ? 5 : name.startsWith("program.") ? 6 : 7;
+  return `<label class="field-label"><span data-i18n="${labelKey}">${translate(labelKey)}</span>${noteReference(note)}<input data-field="${name}" type="number" min="${min}" max="${max}" step="1" value="${value}" required></label>`;
 }
 
 function renderButtons() {
   buttonGrid.innerHTML = BUTTONS.map(({id, gpio}) => `
     <article class="card" data-button="${id}">
       <header class="card-head">
-        <div class="button-name"><span class="button-number">${String(id + 1).padStart(2, "0")}</span>
+        <div class="button-name"><span class="button-number">${id + 1}</span>
           <div><strong data-i18n="buttonName" data-number="${id + 1}">${translate("buttonName", {number: id + 1})}</strong><small>GPIO${gpio}</small></div>
         </div>
-        <label class="field-label type-label"><span data-i18n="messageType">${translate("messageType")}</span>
+      </header>
+        <label class="field-label type-label"><span data-i18n="messageType">${translate("messageType")}</span>${noteReference(2)}
           <select class="type-select" data-field="type" data-i18n-aria-label="buttonType" data-number="${id + 1}" aria-label="${translate("buttonType", {number: id + 1})}">
             ${ACTION_KEYS.map((key, type) => `<option value="${type}" data-i18n="${key}">${translate(key)}</option>`).join("")}
           </select>
         </label>
-      </header>
       <div class="params" data-params="0">
         ${makeNumberField("note.channel", "midiChannel", 1, 16, 1)}
         ${makeNumberField("note.note", "noteNumber", 0, 127, 60 + id)}
@@ -579,32 +644,75 @@ function renderButtons() {
       </div>
       <div class="params" data-params="3" hidden>
         ${makeNumberField("msc.deviceId", "deviceId", 0, 127, 0)}
-        <label class="field-label"><span data-i18n="mscCommand">${translate("mscCommand")}</span>
+        <label class="field-label"><span data-i18n="mscCommand">${translate("mscCommand")}</span>${noteReference(7)}
           <select data-field="msc.command">
             <option value="1">GO</option><option value="2">STOP</option><option value="3">RESUME</option>
             <option value="8">ALL_OFF</option><option value="17">STANDBY_+</option><option value="18">STANDBY_-</option>
           </select>
         </label>
-        <label class="field-label wide"><span data-i18n="format">${translate("format")}</span>
+        <label class="field-label"><span data-i18n="format">${translate("format")}</span>${noteReference(7)}
           <select data-field="msc.commandFormat">
             <option value="127">All-Types</option>
             <option value="1">General Lighting</option>
             <option value="16">General Sound</option>
           </select>
         </label>
-        <label class="field-label wide"><span data-i18n="cue">${translate("cue")}</span>
+        <label class="field-label"><span data-i18n="cue">${translate("cue")}</span>${noteReference(8)}
           <input data-field="msc.cue" type="text" maxlength="32" autocomplete="off" spellcheck="false" data-i18n-placeholder="cuePlaceholder" placeholder="${translate("cuePlaceholder")}">
         </label>
       </div>
       <div class="card-actions">
-        <button class="secondary" type="button" data-action="read" data-i18n="read">${translate("read")}</button>
-        <button class="primary" type="button" data-action="save" data-i18n="save">${translate("save")}</button>
+        <button class="secondary" type="button" data-action="read">${translate("read")}</button>${noteReference(9)}
+        <button class="secondary" type="button" data-action="save">${translate("saveKey")}</button>${noteReference(10)}
       </div>
+      <p class="card-status" data-saved-status role="status"></p>
+      <p class="card-status" data-action-status role="status"></p>
     </article>`).join("");
 }
 
 function cardFor(id) {
   return buttonGrid.querySelector(`[data-button="${id}"]`);
+}
+
+function renderCardFeedback(id) {
+  const feedback = cardFeedbacks[id];
+  const element = cardFor(id).querySelector("[data-action-status]");
+  element.textContent = feedback ? translate(feedback.key, feedback.params) : "";
+  element.dataset.state = feedback?.state || "idle";
+}
+
+function refreshSavedIndicators() {
+  for (const {id} of BUTTONS) {
+    const card = cardFor(id);
+    if (savedConfigs[id]) {
+      const invalid = [...card.querySelectorAll("input")].some(input => !input.checkValidity());
+      const current = readCard(id);
+      const dirty = invalid || JSON.stringify(current) !== JSON.stringify(savedConfigs[id]);
+      if (dirty) dirtyButtons.add(id); else dirtyButtons.delete(id);
+      if (current.msc.commandFormat === savedConfigs[id].msc.commandFormat) dirtyFormats.delete(id);
+    }
+    const dirty = dirtyButtons.has(id);
+    card.toggleAttribute("data-dirty", dirty);
+    const read = card.querySelector('[data-action="read"]');
+    const save = card.querySelector('[data-action="save"]');
+    read.textContent = translate(activeOperation?.id === id && activeOperation.action === "read" ? "readingButton" : "read");
+    save.textContent = translate(activeOperation?.id === id && activeOperation.action === "save" ? "savingButton" :
+      dirty ? "savePending" : "saveKey");
+    save.toggleAttribute("data-dirty", dirty);
+    save.disabled = busy || (!!savedConfigs[id] && !dirty);
+    const status = card.querySelector("[data-saved-status]");
+    status.textContent = translate(dirty ? "keyDirty" : savedConfigs[id] ? "keySaved" : "keyUnknown");
+    status.toggleAttribute("data-warning", dirty);
+    renderCardFeedback(id);
+  }
+  connectButton.toggleAttribute("data-dirty", dirtyButtons.size > 0);
+  const status = document.querySelector("#dirty-status");
+  status.textContent = translate(dirtyButtons.size ? "dirtyCount" :
+    savedConfigs.filter(Boolean).length === BUTTONS.length ? "allSaved" : "saveUnknown",
+    {number: dirtyButtons.size});
+  status.toggleAttribute("data-warning", dirtyButtons.size > 0);
+  connectButton.textContent = translate(busy && !activeOperation ?
+    currentStatus.key === "connecting" ? "connectingButton" : "readingButton" : wifiEditor || selectedPair ? "wifiConnect" : "connectButton");
 }
 
 function setField(card, name, value) {
@@ -670,7 +778,7 @@ function updateMscCue(card) {
   const command = Number(card.querySelector('[data-field="msc.command"]').value);
   const cue = card.querySelector('[data-field="msc.cue"]');
   cue.readOnly = command > 3;
-  cue.closest("label").querySelector("span").textContent = translate(cue.readOnly ? "cueInactive" : "cue");
+  cue.closest("label").querySelector('[data-i18n="cue"]').textContent = translate(cue.readOnly ? "cueInactive" : "cue");
 }
 
 function updateCardType(card) {
@@ -685,26 +793,27 @@ function updateCardType(card) {
 function readCard(id) {
   const card = cardFor(id);
   const value = name => card.querySelector(`[data-field="${name}"]`).value;
+  const number = name => value(name) === "" ? NaN : Number(value(name));
   return {
-    type: Number(value("type")),
+    type: number("type"),
     note: {
-      channel: Number(value("note.channel")) - 1,
-      note: Number(value("note.note")),
-      velocity: Number(value("note.velocity")),
+      channel: number("note.channel") - 1,
+      note: number("note.note"),
+      velocity: number("note.velocity"),
     },
     cc: {
-      channel: Number(value("cc.channel")) - 1,
-      controller: Number(value("cc.controller")),
-      value: Number(value("cc.value")),
+      channel: number("cc.channel") - 1,
+      controller: number("cc.controller"),
+      value: number("cc.value"),
     },
     program: {
-      channel: Number(value("program.channel")) - 1,
-      program: Number(value("program.program")),
+      channel: number("program.channel") - 1,
+      program: number("program.program"),
     },
     msc: {
-      deviceId: Number(value("msc.deviceId")),
-      commandFormat: Number(value("msc.commandFormat")),
-      command: Number(value("msc.command")),
+      deviceId: number("msc.deviceId"),
+      commandFormat: number("msc.commandFormat"),
+      command: number("msc.command"),
       cue: value("msc.cue"),
     },
   };
@@ -1002,10 +1111,15 @@ function synchronizeButtons() {
       }
       if (!dirtyButtons.has(id)) {
         buttonConfigs[id] = configs[id];
+        savedConfigs[id] = JSON.parse(JSON.stringify(configs[id]));
         fillCard(id, configs[id]);
-      } else if (!dirtyFormats.has(id)) {
-        buttonConfigs[id].msc.commandFormat = configs[id].msc.commandFormat;
-        setMscFormat(cardFor(id), configs[id].msc.commandFormat);
+      } else {
+        if (!savedConfigs[id]) savedConfigs[id] = JSON.parse(JSON.stringify(configs[id]));
+        if (!dirtyFormats.has(id)) {
+          buttonConfigs[id].msc.commandFormat = configs[id].msc.commandFormat;
+          savedConfigs[id].msc.commandFormat = configs[id].msc.commandFormat;
+          setMscFormat(cardFor(id), configs[id].msc.commandFormat);
+        }
       }
     }
     return dirtyButtons.size > 0;
@@ -1016,13 +1130,12 @@ function setBusy(value) {
   busy = value;
   connectButton.disabled = value;
   languageButton.disabled = value;
-  languageOption.disabled = value;
-  if (value) setLanguageMenuOpen(false);
   inputSelect.disabled = value;
   outputSelect.disabled = value;
   buttonGrid.querySelectorAll("button, select, input").forEach(control => {
     control.disabled = value;
   });
+  refreshSavedIndicators();
 }
 
 function translatePage() {
@@ -1040,8 +1153,7 @@ function translatePage() {
     element.setAttribute("placeholder", translate(element.dataset.i18nPlaceholder));
   });
   if (wifiEditor) {
-    document.querySelector('[data-i18n="heroText"]').textContent = translate("wifiHero");
-    document.querySelector('[data-i18n="connectionTips"]').textContent = translate("wifiTips");
+    document.querySelector("#help-1").textContent = translate("wifiTips");
     document.querySelector('[data-i18n="footerRight"]').textContent = translate("wifiFooter");
     connectButton.textContent = translate("wifiConnect");
   }
@@ -1051,9 +1163,10 @@ function translatePage() {
     if (inputSelect.options.length) inputSelect.options[0].textContent = translate("initialPortPrompt");
     if (outputSelect.options.length) outputSelect.options[0].textContent = translate("initialPortPrompt");
   }
-  languageButton.textContent = translate(currentLanguage === "zh" ? "switchToChinese" : "switchToEnglish");
-  languageOption.textContent = translate(currentLanguage === "zh" ? "switchToEnglish" : "switchToChinese");
-  languageOption.lang = currentLanguage === "zh" ? "en" : "zh-CN";
+  languageButton.value = currentLanguage;
+  document.querySelectorAll('.note-ref a[href^="#help-"]').forEach(link => {
+    link.setAttribute("aria-label", translate("noteLink", {number: link.hash.slice(6)}));
+  });
   buttonGrid.querySelectorAll(".card").forEach(card => {
     updateCCWarning(card);
     updateMscCue(card);
@@ -1103,6 +1216,7 @@ async function loadSecurityMode() {
     renderSecurityCurrent();
     securitySelect.disabled = false;
     securitySave.disabled = false;
+    refreshWifiDirty();
   } catch {
     securityRetry.hidden = false;
     setSecurityStatus("wifiSecurityFailed", "error");
@@ -1114,7 +1228,20 @@ function setPasswordStatus(key, state) {
   passwordStatusKey = key;
   passwordStatus.dataset.state = state;
   passwordStatus.textContent = translate(key);
+  securitySave.setAttribute("aria-busy", String(key === "wifiPasswordSaving"));
+  if (state === "ok" || state === "error") securitySave.dataset.result = state === "ok" ? "success" : "error";
+  else delete securitySave.dataset.result;
 }
+
+function refreshWifiDirty() {
+  securitySave.toggleAttribute("data-dirty", !!passwordInput.value || !!passwordConfirm.value ||
+    (securitySaved !== undefined && Number(securitySelect.value) !== securitySaved));
+}
+
+for (const event of ["input", "change"]) passwordForm.addEventListener(event, () => {
+  if (securitySave.getAttribute("aria-busy") !== "true") setPasswordStatus("", "idle");
+  refreshWifiDirty();
+});
 
 passwordForm.addEventListener("submit", async event => {
   event.preventDefault();
@@ -1156,21 +1283,30 @@ passwordForm.addEventListener("submit", async event => {
     setPasswordStatus("wifiPasswordFailed", "error");
   } finally {
     controls.forEach(control => { control.disabled = false; });
+    refreshWifiDirty();
   }
 });
 
-async function run(action, successMessage) {
+async function run(action, successMessage, operation) {
   if (busy) return;
+  activeOperation = operation;
+  const control = operation ? cardFor(operation.id).querySelector(`[data-action="${operation.action}"]`) : connectButton;
+  control.setAttribute("aria-busy", "true");
+  delete control.dataset.result;
   setBusy(true);
   try {
     const result = await action();
     if (successMessage) {
       const {key, params = {}} = successMessage(result);
       setStatus(key, params, "ok");
+      control.dataset.result = "success";
     }
   } catch (error) {
     setStatus("operationFailed", {error}, "error");
+    control.dataset.result = "error";
   } finally {
+    control.setAttribute("aria-busy", "false");
+    activeOperation = undefined;
     setBusy(false);
     if (rescanRequested) {
       rescanRequested = false;
@@ -1191,6 +1327,7 @@ buttonGrid.addEventListener("change", event => {
     buttonConfigs[Number(card.dataset.button)] = readCard(Number(card.dataset.button));
   }
   if (card && event.target.matches('[data-field="msc.command"]')) updateMscCue(card);
+  if (card && event.target.matches("[data-field]")) clearEditedFeedback(card);
 });
 
 buttonGrid.addEventListener("input", event => {
@@ -1198,7 +1335,15 @@ buttonGrid.addEventListener("input", event => {
   if (card && event.target.matches("[data-field]")) dirtyButtons.add(Number(card.dataset.button));
   if (card && event.target.matches('[data-field="msc.commandFormat"]')) dirtyFormats.add(Number(card.dataset.button));
   if (card && event.target.matches('[data-field="cc.controller"]')) updateCCWarning(card);
+  if (card && event.target.matches("[data-field]")) clearEditedFeedback(card);
 });
+
+function clearEditedFeedback(card) {
+  cardFeedbacks[Number(card.dataset.button)] = undefined;
+  card.querySelectorAll("[data-action]").forEach(button => { delete button.dataset.result; });
+  delete connectButton.dataset.result;
+  refreshSavedIndicators();
+}
 
 buttonGrid.addEventListener("click", event => {
   const actionButton = event.target.closest("[data-action]");
@@ -1211,11 +1356,12 @@ buttonGrid.addEventListener("click", event => {
       const config = await request(0x10, id);
       if (wifiEditor) wifiSnapshots[id] = encodeConfig(config);
       buttonConfigs[id] = config;
+      savedConfigs[id] = JSON.parse(JSON.stringify(config));
       fillCard(id, config);
       dirtyButtons.delete(id);
       dirtyFormats.delete(id);
       return config;
-    }, () => ({key: "readSuccess", params: {number: id + 1, gpio: id + 5}}));
+    }, () => ({key: "readSuccess", params: {number: id + 1, gpio: id + 5}}), {id, action: "read"});
   } else {
     run(async () => {
       setStatus("saving", {number: id + 1});
@@ -1223,11 +1369,12 @@ buttonGrid.addEventListener("click", event => {
       validateConfig(config);
       const saved = await request(0x11, id, config);
       buttonConfigs[id] = saved;
+      savedConfigs[id] = JSON.parse(JSON.stringify(saved));
       fillCard(id, saved);
       dirtyButtons.delete(id);
       dirtyFormats.delete(id);
       return saved;
-    }, () => ({key: "saveSuccess", params: {number: id + 1, gpio: id + 5}}));
+    }, () => ({key: "saveSuccess", params: {number: id + 1, gpio: id + 5}}), {id, action: "save"});
   }
 });
 
@@ -1266,46 +1413,25 @@ for (const select of [inputSelect, outputSelect]) {
 
 connectButton.addEventListener("click", () => wifiEditor ? synchronizeButtons() : connectMidi());
 
-function setLanguageMenuOpen(open) {
-  languageOptions.hidden = !open;
-  languageButton.setAttribute("aria-expanded", String(open));
-}
-
-languageMenu.addEventListener("pointerenter", event => {
-  if (event.pointerType === "mouse" && !busy) setLanguageMenuOpen(true);
-});
-languageMenu.addEventListener("pointerleave", event => {
-  if (event.pointerType === "mouse" && !languageMenu.contains(document.activeElement)) {
-    setLanguageMenuOpen(false);
-  }
-});
-languageMenu.addEventListener("focusout", event => {
-  if (!languageMenu.contains(event.relatedTarget) && !languageMenu.matches(":hover")) {
-    setLanguageMenuOpen(false);
-  }
-});
-languageMenu.addEventListener("keydown", event => {
-  if (event.key === "Escape") {
-    setLanguageMenuOpen(false);
-    languageButton.focus();
-  }
-});
-languageButton.addEventListener("click", () => {
-  setLanguageMenuOpen(languageOptions.hidden);
-});
-languageOption.addEventListener("click", () => {
-  currentLanguage = currentLanguage === "zh" ? "en" : "zh";
+languageButton.addEventListener("change", () => {
+  currentLanguage = languageButton.value;
   translatePage();
-  setLanguageMenuOpen(false);
-  languageButton.focus();
 });
 
 renderButtons();
+const noteKeys = ["connectionTips", "typeHint", "channelHint", "noteHint", "ccHint", "programHint", "mscHint", "cueHint", "readHint", "saveHint", "wifiSecurityHint", "wifiPasswordHint", "wifiPasswordReset"];
+noteKeys.forEach((key, index) => {
+  const note = document.createElement("li");
+  note.id = `help-${index + 1}`; note.tabIndex = -1;
+  note.dataset.i18n = key; note.hidden = !wifiEditor && index >= 10;
+  document.querySelector("#notes").append(note);
+});
 for (const {id} of BUTTONS) fillCard(id, buttonConfigs[id]);
 translatePage();
 if (wifiEditor) {
   document.body.classList.add("wifi-editor");
   document.querySelector("#wifi-settings").hidden = false;
+  document.querySelector(".wifi-summary").hidden = false;
   translatePage();
   document.addEventListener("focusin", preventInitialWifiFocus, true);
   document.addEventListener("pointerdown", wifiPointerDown, true);
